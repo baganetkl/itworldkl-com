@@ -1,5 +1,6 @@
-# Merge this ingress rule into the existing cloudflared tunnel config.
-# Replace the hostname with the DNS hostname assigned to your tunnel.
+# Optional alternative for running cloudflared directly on the VPS host.
+# The production tunnel is already configured remotely as a managed tunnel.
+# If using this file instead, change the managed tunnel ingress service to 127.0.0.1:8888.
 ingress:
   - hostname: live.itworldkl.com
     service: http://127.0.0.1:8888
