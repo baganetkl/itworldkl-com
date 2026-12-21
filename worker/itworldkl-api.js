@@ -20,7 +20,7 @@ function corsFor(request) {
     headers.set("access-control-allow-origin", origin);
     headers.set("vary", "Origin");
   }
-  headers.set("access-control-allow-methods", "GET, OPTIONS");
+  headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
   headers.set("access-control-allow-headers", "Accept, Content-Type");
   headers.set("access-control-max-age", "86400");
   return headers;
@@ -115,6 +115,36 @@ async function getNews(request, region) {
   return jsonResponse(request, { region, source: feed.source, updatedAt: new Date().toISOString(), items });
 }
 
+
+async function getShouts(request, env) {
+  if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
+  const rows = await env.DB.prepare(
+    "SELECT id, author, message, created_at AS createdAt FROM shout_messages WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 50"
+  ).all();
+  return jsonResponse(request, { items: (rows.results || []).reverse() }, 200, { "cache-control": "no-store" });
+}
+async function postShout(request, env) {
+  if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
+  let body;
+  try { body = await request.json(); } catch { return jsonResponse(request, { error: "A JSON body is required" }, 400, { "cache-control": "no-store" }); }
+  const message = typeof body?.message === "string" ? body.message.trim().replace(/\\s+/g, " ") : "";
+  const author = typeof body?.author === "string" ? body.author.trim().replace(/\\s+/g, " ").slice(0, 32) : "Guest";
+  if (!message || message.length > 120) return jsonResponse(request, { error: "Message must contain 1–120 characters" }, 400, { "cache-control": "no-store" });
+  if (/https?:\\/\\//i.test(message)) return jsonResponse(request, { error: "Links are not allowed in shoutbox messages" }, 400, { "cache-control": "no-store" });
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const recent = await env.DB.prepare(
+    "SELECT COUNT(*) AS total FROM shout_messages WHERE ip_hash = ? AND created_at >= datetime('now', '-1 minute')"
+  ).bind(ip).first();
+  if ((recent?.total || 0) >= 5) return jsonResponse(request, { error: "Please wait before sending another message" }, 429, { "cache-control": "no-store" });
+  const result = await env.DB.prepare(
+    "INSERT INTO shout_messages (author, message, ip_hash) VALUES (?, ?, ?)"
+  ).bind(author || "Guest", message, ip).run();
+  const item = await env.DB.prepare(
+    "SELECT id, author, message, created_at AS createdAt FROM shout_messages WHERE id = ?"
+  ).bind(result.meta.last_row_id).first();
+  return jsonResponse(request, { item }, 201, { "cache-control": "no-store" });
+}
+
 async function getLive(request, env) {
   const title = typeof env?.LIVE_TITLE === "string" && env.LIVE_TITLE.trim()
     ? env.LIVE_TITLE.trim().slice(0, 80)
@@ -151,10 +181,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsFor(request) });
-    if (request.method !== "GET") return jsonResponse(request, { error: "Method not allowed" }, 405, { allow: "GET, OPTIONS" });
+    if (!["GET", "POST"].includes(request.method)) return jsonResponse(request, { error: "Method not allowed" }, 405, { allow: "GET, POST, OPTIONS" });
     if (url.pathname === "/health") return jsonResponse(request, { status: "ok", service: "itworldkl-api", timestamp: new Date().toISOString() });
     try {
       if (url.pathname === "/api/live") return await getLive(request, env);
+      if (url.pathname === "/api/shouts") return request.method === "POST" ? await postShout(request, env) : await getShouts(request, env);
       if (url.pathname === "/api/rates") return await getRates(request);
       if (url.pathname === "/api/news") {
         const region = (url.searchParams.get("region") || "").toUpperCase();
