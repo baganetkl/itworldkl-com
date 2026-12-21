@@ -190,8 +190,13 @@
         throw new Error("The configured stream must be an HTTPS HLS manifest");
       }
       livePlaybackUrl = source.href;
-      const Hls = await loadHlsLibrary();
-      if (Hls.isSupported()) {
+      let Hls = null;
+      try {
+        Hls = await loadHlsLibrary();
+      } catch (libraryError) {
+        if (!liveVideo.canPlayType("application/vnd.apple.mpegurl")) throw libraryError;
+      }
+      if (Hls && Hls.isSupported()) {
         if (hlsPlayer) hlsPlayer.destroy();
         hlsPlayer = new Hls({ enableWorker: true, lowLatencyMode: true, liveSyncDurationCount: 3 });
         hlsPlayer.on(Hls.Events.ERROR, (_event, data) => {
@@ -252,9 +257,22 @@
     }
   });
 
-  liveVideo?.addEventListener("playing", () => setLiveState("Live stream is playing.", "live"));
+  liveVideo?.addEventListener("playing", () => {
+    if (liveButton) {
+      liveButton.textContent = "Ⅱ";
+      liveButton.setAttribute("aria-label", "Pause live stream");
+      liveButton.setAttribute("aria-pressed", "true");
+    }
+    setLiveState("Live stream is playing.", "live");
+  });
   liveVideo?.addEventListener("pause", () => {
-    if (!liveVideo.ended && !liveVideo.hidden) setLiveState("Playback paused.", "ready");
+    if (liveVideo.ended || liveVideo.hidden) return;
+    if (liveButton) {
+      liveButton.textContent = "▶";
+      liveButton.setAttribute("aria-label", "Resume live stream");
+      liveButton.setAttribute("aria-pressed", "false");
+    }
+    setLiveState("Playback paused.", "ready");
   });
   liveVideo?.addEventListener("waiting", () => setLiveState("Buffering live stream…", "ready"));
   liveVideo?.addEventListener("error", () => setLiveState("Unable to play this stream. Check its HLS URL and CORS settings.", "offline"));
