@@ -127,10 +127,10 @@ async function postShout(request, env) {
   if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
   let body;
   try { body = await request.json(); } catch { return jsonResponse(request, { error: "A JSON body is required" }, 400, { "cache-control": "no-store" }); }
-  const message = typeof body?.message === "string" ? body.message.trim().replace(/\\s+/g, " ") : "";
-  const author = typeof body?.author === "string" ? body.author.trim().replace(/\\s+/g, " ").slice(0, 32) : "Guest";
+  const message = typeof body?.message === "string" ? body.message.trim().replace(/\s+/g, " ") : "";
+  const author = typeof body?.author === "string" ? body.author.trim().replace(/\s+/g, " ").slice(0, 32) : "Guest";
   if (!message || message.length > 120) return jsonResponse(request, { error: "Message must contain 1–120 characters" }, 400, { "cache-control": "no-store" });
-  if (/https?:\\/\\//i.test(message)) return jsonResponse(request, { error: "Links are not allowed in shoutbox messages" }, 400, { "cache-control": "no-store" });
+  if (/https?:\/\//i.test(message)) return jsonResponse(request, { error: "Links are not allowed in shoutbox messages" }, 400, { "cache-control": "no-store" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
   const ipHash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
