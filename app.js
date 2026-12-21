@@ -110,29 +110,76 @@
     });
   });
 
-  $("#shout-form")?.addEventListener("submit", event => {
+  const shoutForm = $("#shout-form");
+  const shoutInput = $("#shout-input");
+  const shoutMessages = $("#shout-messages");
+  const shoutStatus = $("#shout-status");
+  const shoutButton = shoutForm?.querySelector("button");
+
+  function renderShouts(items) {
+    if (!shoutMessages) return;
+    const fragment = document.createDocumentFragment();
+    items.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "shout-message";
+      const author = document.createElement("b");
+      author.textContent = item.author || "Guest";
+      const message = document.createElement("span");
+      message.textContent = item.message || "";
+      const time = document.createElement("small");
+      const date = new Date(item.createdAt);
+      time.textContent = Number.isNaN(date.valueOf()) ? "Recently" :
+        new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
+      row.append(author, message, time);
+      fragment.append(row);
+    });
+    shoutMessages.replaceChildren(fragment);
+    shoutMessages.scrollTop = shoutMessages.scrollHeight;
+  }
+
+  async function loadShouts() {
+    if (!shoutMessages) return;
+    try {
+      const response = await fetch(API_BASE_URL + "/api/shouts", { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!response.ok) throw new Error("Shoutbox API returned " + response.status);
+      const payload = await response.json();
+      renderShouts(Array.isArray(payload.items) ? payload.items : []);
+      if (shoutStatus) shoutStatus.textContent = "Messages update automatically.";
+    } catch (error) {
+      if (shoutStatus) shoutStatus.textContent = "Community messages are temporarily unavailable.";
+      console.error("ITWORLDKL Shoutbox:", error);
+    }
+  }
+
+  shoutForm?.addEventListener("submit", async event => {
     event.preventDefault();
-    const input = $("#shout-input");
-    const messages = $("#shout-messages");
-    const value = input?.value.trim();
-    if (!input || !messages || !value) return;
-
-    const item = document.createElement("div");
-    item.className = "shout-message";
-
-    const author = document.createElement("b");
-    author.textContent = "Guest";
-    const message = document.createElement("span");
-    message.textContent = value;
-    const time = document.createElement("small");
-    time.textContent = "Just now";
-
-    item.append(author, message, time);
-    messages.append(item);
-    messages.scrollTop = messages.scrollHeight;
-    input.value = "";
-    input.focus();
+    const message = shoutInput?.value.trim();
+    if (!message || !shoutButton) return;
+    shoutButton.disabled = true;
+    if (shoutStatus) shoutStatus.textContent = "Sending…";
+    try {
+      const response = await fetch(API_BASE_URL + "/api/shouts", {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ author: "Guest", message })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Message could not be sent");
+      shoutInput.value = "";
+      await loadShouts();
+      if (shoutStatus) shoutStatus.textContent = "Message published.";
+    } catch (error) {
+      if (shoutStatus) shoutStatus.textContent = error.message || "Message could not be sent.";
+    } finally {
+      shoutButton.disabled = false;
+      shoutInput?.focus();
+    }
   });
+
+  loadShouts();
+  const shoutRefresh = window.setInterval(loadShouts, 15000);
+  window.addEventListener("pagehide", () => window.clearInterval(shoutRefresh));
+
   // Live public data integrations (read-only API hosted on Cloudflare Workers).
   const API_BASE_URL = "https://itworldkl-api.baganetkl.workers.dev";
 
