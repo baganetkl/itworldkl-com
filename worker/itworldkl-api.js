@@ -134,7 +134,7 @@ async function getLive(request, env) {
   } catch {
     return jsonResponse(request, { configured: false, status: "offline", title, message: "The live stream URL is invalid." }, 503, { "cache-control": "no-store" });
   }
-  if (streamUrl.protocol !== "https:" || !/\\.m3u8$/i.test(streamUrl.pathname) || streamUrl.username || streamUrl.password) {
+  if (streamUrl.protocol !== "https:" || !/\.m3u8$/i.test(streamUrl.pathname) || streamUrl.username || streamUrl.password) {
     return jsonResponse(request, { configured: false, status: "offline", title, message: "Configure a public HTTPS HLS (.m3u8) manifest URL." }, 503, { "cache-control": "no-store" });
   }
   return jsonResponse(request, {
