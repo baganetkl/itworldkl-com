@@ -1,0 +1,6 @@
+# Merge this ingress rule into the existing cloudflared tunnel config.
+# Replace the hostname with the DNS hostname assigned to your tunnel.
+ingress:
+  - hostname: live.itworldkl.com
+    service: http://127.0.0.1:8888
+  - service: http_status:404
