@@ -110,20 +110,6 @@
     });
   });
 
-  $("#live-play")?.addEventListener("click", event => {
-    const button = event.currentTarget;
-    const status = $("#live-status");
-    const playing = button.dataset.playing === "true";
-    button.dataset.playing = String(!playing);
-    button.setAttribute("aria-pressed", String(!playing));
-    button.textContent = playing ? "▶" : "Ⅱ";
-    if (status) {
-      status.textContent = playing
-        ? "Player integration coming soon"
-        : "Preview mode — no live stream connected";
-    }
-  });
-
   $("#shout-form")?.addEventListener("submit", event => {
     event.preventDefault();
     const input = $("#shout-input");
@@ -149,6 +135,131 @@
   });
   // Live public data integrations (read-only API hosted on Cloudflare Workers).
   const API_BASE_URL = "https://itworldkl-api.baganetkl.workers.dev";
+
+  // HLS live player. The playback URL is supplied by the Worker at runtime.
+  const liveButton = $("#live-play");
+  const liveVideo = $("#live-video");
+  const livePlaceholder = $("#live-placeholder");
+  const liveStatus = $("#live-status");
+  const liveIndicator = $("#live-indicator");
+  let hlsPlayer = null;
+  let livePlaybackUrl = null;
+  let hlsLoaderPromise = null;
+
+  function setLiveState(message, state = "offline") {
+    if (liveStatus) liveStatus.textContent = message;
+    if (liveIndicator) {
+      liveIndicator.lastChild.textContent = " " + state.toUpperCase();
+      liveIndicator.classList.toggle("is-live", state === "live");
+      liveIndicator.classList.toggle("is-ready", state === "ready");
+    }
+  }
+
+  function loadHlsLibrary() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (hlsLoaderPromise) return hlsLoaderPromise;
+    hlsLoaderPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/hls.js@1";
+      script.async = true;
+      script.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error("HLS.js failed to initialize"));
+      script.onerror = () => reject(new Error("Could not load the HLS playback library"));
+      document.head.append(script);
+    });
+    return hlsLoaderPromise;
+  }
+
+  async function configureLivePlayer() {
+    if (!liveVideo || !liveButton) return;
+    liveButton.disabled = true;
+    setLiveState("Connecting to the live player…", "offline");
+    try {
+      const response = await fetch(API_BASE_URL + "/api/live", {
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("Live API returned HTTP " + response.status);
+      const config = await response.json();
+      if (!config.configured || !config.playbackUrl) {
+        setLiveState(config.message || "Live broadcast is not configured yet.", "offline");
+        return;
+      }
+
+      const source = new URL(config.playbackUrl);
+      if (source.protocol !== "https:" || !/\.m3u8$/i.test(source.pathname)) {
+        throw new Error("The configured stream must be an HTTPS HLS manifest");
+      }
+      livePlaybackUrl = source.href;
+      const Hls = await loadHlsLibrary();
+      if (Hls.isSupported()) {
+        if (hlsPlayer) hlsPlayer.destroy();
+        hlsPlayer = new Hls({ enableWorker: true, lowLatencyMode: true, liveSyncDurationCount: 3 });
+        hlsPlayer.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            hlsPlayer.startLoad();
+            setLiveState("Reconnecting to the live stream…", "ready");
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            hlsPlayer.recoverMediaError();
+            setLiveState("Recovering video playback…", "ready");
+          } else {
+            setLiveState("Stream playback failed. Check the broadcast source.", "offline");
+            hlsPlayer.destroy();
+            hlsPlayer = null;
+          }
+        });
+        hlsPlayer.loadSource(livePlaybackUrl);
+        hlsPlayer.attachMedia(liveVideo);
+      } else if (liveVideo.canPlayType("application/vnd.apple.mpegurl")) {
+        liveVideo.src = livePlaybackUrl;
+      } else {
+        throw new Error("This browser does not support HLS playback");
+      }
+
+      if (livePlaceholder) livePlaceholder.hidden = true;
+      liveVideo.hidden = false;
+      liveButton.textContent = "Ⅱ";
+      liveButton.setAttribute("aria-label", "Pause live stream");
+      liveButton.setAttribute("aria-pressed", "true");
+      setLiveState("Stream configured. Starting playback…", "ready");
+      try {
+        await liveVideo.play();
+      } catch {
+        setLiveState("Stream ready. Press Play in the video controls.", "ready");
+      }
+    } catch (error) {
+      setLiveState(error.message || "Unable to load the live stream.", "offline");
+      console.error("ITWORLDKL live player:", error);
+    } finally {
+      liveButton.disabled = false;
+    }
+  }
+
+  liveButton?.addEventListener("click", async () => {
+    if (!liveVideo) return;
+    if (liveVideo.hidden) {
+      await configureLivePlayer();
+      return;
+    }
+    if (liveVideo.paused) {
+      try {
+        await liveVideo.play();
+      } catch {
+        setLiveState("Press Play in the video controls to start.", "ready");
+      }
+    } else {
+      liveVideo.pause();
+    }
+  });
+
+  liveVideo?.addEventListener("playing", () => setLiveState("Live stream is playing.", "live"));
+  liveVideo?.addEventListener("pause", () => {
+    if (!liveVideo.ended && !liveVideo.hidden) setLiveState("Playback paused.", "ready");
+  });
+  liveVideo?.addEventListener("waiting", () => setLiveState("Buffering live stream…", "ready"));
+  liveVideo?.addEventListener("error", () => setLiveState("Unable to play this stream. Check its HLS URL and CORS settings.", "offline"));
+
+
 
   const formatRate = (value, currency) => {
     if (!Number.isFinite(value)) return "Unavailable";

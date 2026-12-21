@@ -47,3 +47,17 @@ button { touch-action: manipulation; }
 .live-news-link b { line-height: 1.45; }
 .news-source-link { display: inline-block; margin-top: 5px; color: #527b9a; font-size: 9px; font-weight: 700; }
 .news-source-link:hover { text-decoration: underline; }
+
+
+/* HLS live player */
+.live-player-shell { margin-top: 10px; overflow: hidden; border-radius: 4px; background: #111820; }
+.live-player-shell .live-stage { margin: 0; min-height: 72px; border: 0; border-radius: 0; }
+.live-video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #080b0e; }
+.live-video[hidden], .live-stage[hidden] { display: none; }
+.live-play:disabled { opacity: .55; cursor: wait; }
+.live-pill.is-live { color: #bd5e62; }
+.live-pill.is-live i { background: #d24e58; animation: live-pulse 1.4s ease-in-out infinite; }
+.live-pill.is-ready { color: #4e8a68; }
+.live-pill.is-ready i { background: #50ad79; }
+@keyframes live-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .live-pill.is-live i { animation: none; } }

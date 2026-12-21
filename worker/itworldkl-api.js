@@ -114,13 +114,47 @@ async function getNews(request, region) {
   if (!items.length) throw new Error(feed.source + " feed contained no usable stories");
   return jsonResponse(request, { region, source: feed.source, updatedAt: new Date().toISOString(), items });
 }
+
+async function getLive(request, env) {
+  const title = typeof env?.LIVE_TITLE === "string" && env.LIVE_TITLE.trim()
+    ? env.LIVE_TITLE.trim().slice(0, 80)
+    : "ITWORLDKL Live";
+  const rawUrl = typeof env?.LIVE_HLS_URL === "string" ? env.LIVE_HLS_URL.trim() : "";
+  if (!rawUrl) {
+    return jsonResponse(request, {
+      configured: false,
+      status: "offline",
+      title,
+      message: "Live broadcast is not configured yet."
+    }, 200, { "cache-control": "no-store" });
+  }
+  let streamUrl;
+  try {
+    streamUrl = new URL(rawUrl);
+  } catch {
+    return jsonResponse(request, { configured: false, status: "offline", title, message: "The live stream URL is invalid." }, 503, { "cache-control": "no-store" });
+  }
+  if (streamUrl.protocol !== "https:" || !/\\.m3u8$/i.test(streamUrl.pathname) || streamUrl.username || streamUrl.password) {
+    return jsonResponse(request, { configured: false, status: "offline", title, message: "Configure a public HTTPS HLS (.m3u8) manifest URL." }, 503, { "cache-control": "no-store" });
+  }
+  return jsonResponse(request, {
+    configured: true,
+    status: "configured",
+    title,
+    format: "HLS",
+    playbackUrl: streamUrl.href,
+    message: "A stream source is configured. Playback availability depends on the broadcaster."
+  }, 200, { "cache-control": "no-store" });
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsFor(request) });
     if (request.method !== "GET") return jsonResponse(request, { error: "Method not allowed" }, 405, { allow: "GET, OPTIONS" });
     if (url.pathname === "/health") return jsonResponse(request, { status: "ok", service: "itworldkl-api", timestamp: new Date().toISOString() });
     try {
+      if (url.pathname === "/api/live") return await getLive(request, env);
       if (url.pathname === "/api/rates") return await getRates(request);
       if (url.pathname === "/api/news") {
         const region = (url.searchParams.get("region") || "").toUpperCase();

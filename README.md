@@ -160,3 +160,28 @@ Exchange rates are daily indicative references and must not be represented as ba
 - If an upstream provider is unavailable, the homepage displays a clear fallback message and retains the publisher website link.
 - The API does not store user data or require browser-side API keys.
 
+
+
+## Live Player — HLS integration
+
+The Live Player uses a provider-neutral HLS playback interface:
+
+- The frontend requests `GET /api/live` from the Cloudflare Worker only when a visitor starts playback.
+- The Worker reads `LIVE_HLS_URL` and optional `LIVE_TITLE` from its runtime environment. The URL is never embedded in the public frontend bundle.
+- The player uses hls.js where Media Source Extensions are supported and falls back to native HLS playback where available (including Safari).
+- Playback status is reflected in the UI. The player reports an unconfigured/offline state when no source is supplied and does not display a fake LIVE badge.
+- HLS manifests must be served over HTTPS and the streaming provider must permit cross-origin playback from `https://itworldkl.com` and `https://www.itworldkl.com`.
+
+### Configure a broadcast source
+
+In Cloudflare Dashboard → Workers & Pages → `itworldkl-api` → Settings → Variables and Secrets, add:
+
+- `LIVE_HLS_URL`: the broadcaster's HTTPS HLS manifest URL ending in `.m3u8`.
+- `LIVE_TITLE` (optional): a short channel title, e.g. `ITWORLDKL Live`.
+
+Deploy the Worker after setting the variables. Never put RTMP ingest URLs, stream keys, or provider API tokens in frontend code. The public HLS playback manifest is intended for viewers; broadcaster ingest credentials must remain private.
+
+**Cloudflare Stream availability:** The connected Cloudflare account currently returns `403 — Cloudflare Stream not enabled` for the Live Inputs API. The player is therefore implemented against the standard HLS interface and can use Cloudflare Stream once that product is enabled, or another HLS-compatible provider. No Live Input or broadcast source has been created, and actual live playback remains pending a valid HLS manifest.
+
+Cloudflare Stream supports HLS manifests for live inputs and can be used with custom HLS players. See the [Cloudflare Stream live playback guide](https://developers.cloudflare.com/stream/stream-live/watch-live-stream/) and [hls.js documentation](https://github.com/video-dev/hls.js).
+
