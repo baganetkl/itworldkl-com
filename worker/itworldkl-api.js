@@ -1,5 +1,5 @@
 const FEEDS = {
-  MY: { source: "BERNAMA", url: "https://www.bernama.com/en/rssfeed.php/" },
+  MY: { source: "Google News · Malaysia", url: "https://news.google.com/rss/search?q=Malaysia&hl=en-MY&gl=MY&ceid=MY:en" },
   MM: { source: "Myanmar Now", url: "https://myanmar-now.org/en/feed/" }
 };
 
@@ -76,19 +76,18 @@ function parseFeed(xml) {
   return items;
 }
 async function getRates(request) {
-  const upstream = await fetch("https://open-rates.currencyfreaks.com/rates", {
+  const upstream = await fetch("https://open-rates.currencyfreaks.com/rates?base=MYR", {
     headers: { accept: "application/json" },
     cf: { cacheTtl: 21600, cacheEverything: true }
   });
   if (!upstream.ok) throw new Error("Currency rates upstream returned " + upstream.status);
   const data = await upstream.json();
   const usdRates = data && data.rates;
-  const myrPerUsd = Number(usdRates && usdRates.MYR);
-  if (!usdRates || !Number.isFinite(myrPerUsd) || myrPerUsd <= 0) throw new Error("Currency rates payload is missing MYR");
+  if (!usdRates || data.base !== "MYR") throw new Error("Currency rates payload must use MYR as its base");
   const rates = {};
   for (const code of ["USD", "SGD", "MMK"]) {
     const value = Number(usdRates[code]);
-    if (Number.isFinite(value) && value > 0) rates[code] = value / myrPerUsd;
+    if (Number.isFinite(value) && value > 0) rates[code] = value;
   }
   if (Object.keys(rates).length !== 3) throw new Error("Currency rates payload is missing a requested currency");
   return jsonResponse(request, {
