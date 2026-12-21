@@ -173,41 +173,41 @@ The frontend uses a provider-neutral HLS player:
 
 ### Streaming architecture
 
-Cloudflare Stream Live Inputs is not enabled on the connected Cloudflare account (the API returns `403 — Cloudflare Stream not enabled`). A self-hosted MediaMTX deployment bundle is therefore included under `streaming/`.
+Cloudflare Stream Live Inputs is not enabled on the connected Cloudflare account, so ITWORLDKL uses a self-hosted MediaMTX origin.
 
-- **Ingest:** OBS or another encoder publishes RTMP to MediaMTX on the VPS.
-- **Packaging:** MediaMTX packages the incoming stream as HLS.
-- **Viewer delivery:** Cloudflare Tunnel exposes the HLS HTTP origin over HTTPS at `live.itworldkl.com`; port 8888 remains bound to localhost.
+- **Ingest:** OBS publishes RTMP to MediaMTX on the VPS.
+- **Packaging:** MediaMTX creates HLS manifests and segments.
+- **Viewer delivery:** the managed Cloudflare Tunnel `itworldkl-live` forwards `live.itworldkl.com` to the Docker service `http://mediamtx:8888`.
 - **Playback:** the website uses `https://live.itworldkl.com/live/index.m3u8`.
-- **Resource controls:** Docker Compose limits MediaMTX to 384 MB memory and 1 CPU, disables unused protocols and recording, and keeps HLS segments in memory.
+- **Resource controls:** MediaMTX is capped at 384 MB / 1 CPU; cloudflared is capped at 96 MB / 0.25 CPU. Unused MediaMTX protocols, APIs and recording are disabled.
 
-MediaMTX configuration reference: [mediamtx.org](https://mediamtx.org/docs/references/configuration-file).
+**Cloudflare resources already provisioned:**
 
-### Deploy the streaming origin
+- Tunnel name: `itworldkl-live`
+- Tunnel ID: `28c852bd-5f97-4b00-a83b-435152abc48a`
+- Managed ingress: `live.itworldkl.com → http://mediamtx:8888`
+- DNS: proxied CNAME `live.itworldkl.com → 28c852bd-5f97-4b00-a83b-435152abc48a.cfargotunnel.com`
+- Worker bindings on `itworldkl-api`: `LIVE_HLS_URL` and `LIVE_TITLE` are configured. The updated Worker version was automatically deployed.
 
-Run these steps on the target Ubuntu VPS. They are not run by GitHub Actions and do not modify the existing website Worker.
+MediaMTX references: [configuration](https://mediamtx.org/docs/references/configuration-file), [RTMP authentication](https://mediamtx.org/docs/features/authentication), and [HLS playback](https://mediamtx.org/docs/read/hls).
 
-1. Install Docker Engine and the Docker Compose plugin if they are not already installed.
-2. Clone this repository on the VPS and enter its `streaming/` directory.
-3. Generate a unique password with at least 32 characters using only letters, digits, underscore or hyphen. Keep it private.
-4. Deploy the service:
+### VPS activation — the remaining external step
 
-       export LIVE_PUBLISH_PASSWORD='YOUR_PRIVATE_RANDOM_PASSWORD'
+The Cloudflare-side resources are already configured. The only remaining infrastructure action is to start the Docker services on the Ubuntu VPS and provide the tunnel's one-time connector token to that server.
+
+1. On the VPS, clone or pull the repository and enter `streaming/`.
+2. In Cloudflare Dashboard, open Zero Trust → Networks → Connectors → Cloudflare Tunnels → `itworldkl-live` → Install connector → Docker. Copy the tunnel token. Do not share it in chat or commit it.
+3. Run:
+
        bash deploy.sh
-       unset LIVE_PUBLISH_PASSWORD
 
-   The script creates a local `mediamtx.runtime.yml` file with mode 600; that file is ignored by Git and must never be committed.
-5. Allow TCP port 1935 only from the trusted broadcaster's public IP in the VPS firewall. Do not expose the HLS port 8888 publicly; it is bound to localhost for Cloudflare Tunnel.
-6. Add a Cloudflare Tunnel ingress rule based on `cloudflared-config.yml.example`, mapping `live.itworldkl.com` to `http://127.0.0.1:8888`. Create the corresponding public hostname/DNS route in the existing tunnel.
-7. In OBS, use the RTMP server URL `rtmp://YOUR_VPS_PUBLIC_IP:1935/live?user=publisher&pass=YOUR_PRIVATE_RANDOM_PASSWORD`. Keep the password out of screenshots, chat messages and source control. MediaMTX documents this RTMP query-parameter authentication format in its [authentication guide](https://mediamtx.org/docs/features/authentication).
-8. Start the broadcast and confirm the HLS manifest is available at `https://live.itworldkl.com/live/index.m3u8`.
-9. In Cloudflare Dashboard → Workers & Pages → `itworldkl-api` → Settings → Variables and Secrets, set:
-   - `LIVE_HLS_URL=https://live.itworldkl.com/live/index.m3u8`
-   - `LIVE_TITLE=ITWORLDKL Live`
-10. Verify `GET https://itworldkl-api.baganetkl.workers.dev/api/live` returns `configured: true`, then test playback on desktop and mobile browsers.
+   The script securely prompts for the tunnel token if it is not already saved. It automatically generates a 48-character publisher password, stores it in `publisher.password` with mode 600, writes the protected MediaMTX runtime config, and starts both Docker services. The tunnel token is stored locally in `.cloudflared-token` with mode 600. Both files are git-ignored.
+4. Allow inbound TCP port 1935 only from the trusted broadcaster's public IP in the VPS firewall. Do not expose TCP 8888; it is only available inside the Docker network.
+5. In OBS, use server URL `rtmp://YOUR_VPS_PUBLIC_IP:1935/live`, username `publisher`, and the password stored in `publisher.password`. Keep that password private.
+6. Start a broadcast. The HLS URL is `https://live.itworldkl.com/live/index.m3u8`; the website player will display LIVE only after playback actually starts.
 
-**Important security note:** RTMP on TCP 1935 is not encrypted by default. Restrict that port to the broadcaster's trusted source IP at the VPS firewall and use a unique high-entropy publish password. If the broadcaster has no stable source IP, do not open RTMP broadly; switch the ingest design to an encrypted transport before public use. Viewer traffic is HTTPS through Cloudflare Tunnel.
+**Security:** RTMP on TCP 1935 is not encrypted by default. Restrict it to the broadcaster's trusted source IP and use the generated high-entropy password. If the broadcaster cannot use a stable source IP, do not open port 1935 to the entire Internet; use an encrypted ingest design instead. Viewer traffic is delivered over HTTPS through Cloudflare Tunnel.
 
 ### Current deployment boundary
 
-The repository now contains the complete MediaMTX Docker deployment bundle and Cloudflare Tunnel example, but the VPS service has **not** been started from this chat. The connected Cloudflare account cannot create a Cloudflare Stream Live Input, and no broadcaster source is currently publishing. Actual live playback remains pending VPS deployment, tunnel/DNS setup, and the first real broadcast. No RTMP password, stream key or API token is stored in this repository.
+The MediaMTX and cloudflared Docker deployment bundle is committed. The managed Cloudflare Tunnel, ingress rule, proxied DNS record and Worker playback variables are configured. The VPS containers have not been started because this session has no SSH execution channel to the Alibaba VPS. Actual live playback remains pending VPS activation and the first real broadcast. No publisher password, tunnel token or API token is stored in the repository.
