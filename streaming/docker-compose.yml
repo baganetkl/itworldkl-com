@@ -1,0 +1,25 @@
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.23.0
+    container_name: itworldkl-mediamtx
+    restart: unless-stopped
+    init: true
+    ports:
+      - "1935:1935/tcp"
+      - "127.0.0.1:8888:8888/tcp"
+    volumes:
+      - ./mediamtx.runtime.yml:/mediamtx.yml:ro
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
