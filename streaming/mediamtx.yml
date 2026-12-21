@@ -1,0 +1,50 @@
+# ITWORLDKL self-hosted live streaming.
+# deploy.sh replaces the password placeholder and writes mediamtx.runtime.yml.
+logLevel: info
+logDestinations: [stdout]
+
+authMethod: internal
+authInternalUsers:
+  # OBS / encoder publishing account. Restrict it to the single live path.
+  - user: publisher
+    pass: __LIVE_PUBLISH_PASSWORD__
+    ips: []
+    permissions:
+      - action: publish
+        path: live
+  # Viewers can read the public live stream, but cannot publish.
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+        path: live
+
+rtsp: false
+rtmp: true
+rtmpAddress: :1935
+
+hls: true
+hlsAddress: :8888
+hlsEncryption: false
+hlsAllowOrigins:
+  - https://itworldkl.com
+  - https://www.itworldkl.com
+hlsVariant: mpegts
+hlsSegmentCount: 6
+hlsSegmentDuration: 2s
+hlsSegmentMaxSize: 8M
+hlsMuxerCloseAfter: 30s
+
+webrtc: false
+srt: false
+moq: false
+api: false
+metrics: false
+pprof: false
+playback: false
+
+paths:
+  live:
+    source: publisher
+    maxReaders: 100
