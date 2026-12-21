@@ -1,52 +1,150 @@
 (() => {
-  const $ = (selector, root=document) => root.querySelector(selector);
+  "use strict";
+
+  const $ = (selector, root = document) => root.querySelector(selector);
   const menuButton = $(".menu-toggle");
   const nav = $(".main-nav");
+  const searchPanel = $(".search-panel");
+  const searchInput = $("#site-search");
+  const searchStatus = $("#search-status");
+
+  const closeMenu = () => {
+    nav?.classList.remove("open");
+    menuButton?.setAttribute("aria-expanded", "false");
+    if (menuButton) menuButton.textContent = "☰";
+  };
+
   menuButton?.addEventListener("click", () => {
-    const open = nav.classList.toggle("open");
+    const open = nav?.classList.toggle("open") ?? false;
     menuButton.setAttribute("aria-expanded", String(open));
     menuButton.textContent = open ? "✕" : "☰";
   });
-  nav?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-    nav.classList.remove("open"); menuButton?.setAttribute("aria-expanded","false");
-    if (menuButton) menuButton.textContent = "☰";
-  }));
-  $("#today").textContent = new Intl.DateTimeFormat("en", {weekday:"short",month:"short",day:"numeric"}).format(new Date());
-  $("#year").textContent = new Date().getFullYear();
-  $("#search-toggle")?.addEventListener("click", () => {
-    const panel = $(".search-panel"); panel.hidden = !panel.hidden;
-    if (!panel.hidden) $("#site-search").focus();
+
+  nav?.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", closeMenu);
   });
-  $("#site-search")?.addEventListener("keydown", event => {
+
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    closeMenu();
+    if (searchPanel && !searchPanel.hidden) {
+      searchPanel.hidden = true;
+      $("#search-toggle")?.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  $("#today")?.replaceChildren(document.createTextNode(
+    new Intl.DateTimeFormat(undefined, {
+      weekday: "short", month: "short", day: "numeric"
+    }).format(new Date())
+  ));
+  $("#year")?.replaceChildren(document.createTextNode(String(new Date().getFullYear())));
+
+  $("#search-toggle")?.addEventListener("click", event => {
+    if (!searchPanel) return;
+    searchPanel.hidden = !searchPanel.hidden;
+    event.currentTarget.setAttribute("aria-expanded", String(!searchPanel.hidden));
+    if (!searchPanel.hidden) searchInput?.focus();
+  });
+
+  searchInput?.addEventListener("keydown", event => {
     if (event.key !== "Enter") return;
-    const query = event.currentTarget.value.trim().toLowerCase();
+    event.preventDefault();
+    const query = searchInput.value.trim().toLocaleLowerCase();
+    if (!query) {
+      if (searchStatus) searchStatus.textContent = "Enter a word or section name to search.";
+      return;
+    }
+
     const targets = [...document.querySelectorAll("main section[id], .service-card[id]")];
-    const match = targets.find(el => (el.id + " " + el.textContent).toLowerCase().includes(query));
-    if (match) { match.scrollIntoView({behavior:"smooth",block:"start"}); $(".search-panel").hidden = true; }
+    const match = targets.find(element =>
+      (element.id + " " + element.textContent).toLocaleLowerCase().includes(query)
+    );
+
+    if (match) {
+      match.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (searchStatus) searchStatus.textContent = "Section found: " + (match.querySelector("h2, h3")?.textContent || match.id);
+      searchPanel.hidden = true;
+      $("#search-toggle")?.setAttribute("aria-expanded", "false");
+    } else if (searchStatus) {
+      searchStatus.textContent = "No matching section found. Try Jersey, Marketplace, Community or Videos.";
+    }
   });
-  document.querySelectorAll("[data-like]").forEach(button => button.addEventListener("click", () => {
-    const liked = button.classList.toggle("liked"); button.innerHTML = (liked ? "♥ " : "♡ ") + "<span>" + (liked ? "Liked" : "Like") + "</span>";
-  }));
-  document.querySelectorAll("[data-share]").forEach(button => button.addEventListener("click", async () => {
-    const data = {title:"ITWORLDKL",text:"Discover ITWORLDKL — one world, connected.",url:location.href};
-    try { if (navigator.share) await navigator.share(data); else if (navigator.clipboard) { await navigator.clipboard.writeText(data.url); button.innerHTML="✓ <span>Copied</span>"; } }
-    catch (error) { if (error.name !== "AbortError") button.innerHTML="↗ <span>Share</span>"; }
-  }));
+
+  document.querySelectorAll("[data-like]").forEach(button => {
+    button.addEventListener("click", () => {
+      const liked = button.classList.toggle("liked");
+      button.setAttribute("aria-pressed", String(liked));
+      const label = button.querySelector("span");
+      if (label) label.textContent = liked ? "Liked" : "Like";
+      if (button.firstChild?.nodeType === Node.TEXT_NODE) {
+        button.firstChild.textContent = liked ? "♥ " : "♡ ";
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-share]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const shareData = {
+        title: "ITWORLDKL",
+        text: "Discover ITWORLDKL — one world, connected.",
+        url: window.location.href
+      };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+        } else if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareData.url);
+          const label = button.querySelector("span");
+          if (label) label.textContent = "Copied";
+        } else {
+          const label = button.querySelector("span");
+          if (label) label.textContent = "Share unavailable";
+        }
+      } catch (error) {
+        if (error?.name !== "AbortError") {
+          const label = button.querySelector("span");
+          if (label) label.textContent = "Share unavailable";
+        }
+      }
+    });
+  });
+
   $("#live-play")?.addEventListener("click", event => {
-    const status = $("#live-status"); const playing = event.currentTarget.dataset.playing === "true";
-    event.currentTarget.dataset.playing = String(!playing);
-    event.currentTarget.textContent = playing ? "▶" : "Ⅱ";
-    status.textContent = playing ? "Player integration coming soon" : "Preview mode — no live stream connected";
+    const button = event.currentTarget;
+    const status = $("#live-status");
+    const playing = button.dataset.playing === "true";
+    button.dataset.playing = String(!playing);
+    button.setAttribute("aria-pressed", String(!playing));
+    button.textContent = playing ? "▶" : "Ⅱ";
+    if (status) {
+      status.textContent = playing
+        ? "Player integration coming soon"
+        : "Preview mode — no live stream connected";
+    }
   });
+
   $("#shout-form")?.addEventListener("submit", event => {
     event.preventDefault();
-    const input = $("#shout-input"), value = input.value.trim();
-    if (!value) return;
-    const item = document.createElement("div"); item.className = "shout-message";
-    const author = document.createElement("b"); author.textContent = "Guest";
-    const message = document.createElement("span"); message.textContent = value;
-    const time = document.createElement("small"); time.textContent = "Just now";
-    item.append(author,message,time); $("#shout-messages").append(item);
-    $("#shout-messages").scrollTop = $("#shout-messages").scrollHeight; input.value = ""; input.focus();
+    const input = $("#shout-input");
+    const messages = $("#shout-messages");
+    const value = input?.value.trim();
+    if (!input || !messages || !value) return;
+
+    const item = document.createElement("div");
+    item.className = "shout-message";
+
+    const author = document.createElement("b");
+    author.textContent = "Guest";
+    const message = document.createElement("span");
+    message.textContent = value;
+    const time = document.createElement("small");
+    time.textContent = "Just now";
+
+    item.append(author, message, time);
+    messages.append(item);
+    messages.scrollTop = messages.scrollHeight;
+    input.value = "";
+    input.focus();
   });
 })();

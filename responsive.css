@@ -1,0 +1,39 @@
+/* Responsive and accessibility refinements for the Classic Apple-inspired direction. */
+.skip-link {
+  position: absolute;
+  z-index: 100;
+  top: -48px;
+  left: 12px;
+  padding: 9px 13px;
+  border-radius: 3px;
+  background: #fff;
+  color: #202124;
+  box-shadow: 0 2px 8px #0003;
+}
+.skip-link:focus { top: 10px; }
+:where(a, button, input):focus-visible {
+  outline: 2px solid #5d91ba;
+  outline-offset: 3px;
+}
+button { touch-action: manipulation; }
+@media (max-width: 650px) {
+  /* The whole page, including utility modules, follows one reading column. */
+  .sidebar { grid-template-columns: minmax(0, 1fr); }
+  .shoutbox, .side-promo { grid-column: auto; }
+  .sidebar { gap: 10px; }
+  .side-module { padding: 14px; }
+  .section-block { scroll-margin-top: 72px; }
+  .main-nav a { min-height: 42px; }
+  .header-actions .icon-button { min-width: 36px; min-height: 36px; }
+  .shout-form button { min-width: 40px; min-height: 38px; }
+}
+@media (max-width: 390px) {
+  .page-shell { padding-inline: 12px; }
+  .hero { padding: 22px 17px; }
+  .service-grid, .product-grid, .video-grid { gap: 9px; }
+  .service-info { gap: 6px; }
+  .service-info h3 { font-size: 11px; }
+}
+@media (hover: none) {
+  .service-card:hover, .product-card:hover { transform: none; }
+}
