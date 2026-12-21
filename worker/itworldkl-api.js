@@ -132,13 +132,15 @@ async function postShout(request, env) {
   if (!message || message.length > 120) return jsonResponse(request, { error: "Message must contain 1–120 characters" }, 400, { "cache-control": "no-store" });
   if (/https?:\\/\\//i.test(message)) return jsonResponse(request, { error: "Links are not allowed in shoutbox messages" }, 400, { "cache-control": "no-store" });
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  const ipHash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
   const recent = await env.DB.prepare(
     "SELECT COUNT(*) AS total FROM shout_messages WHERE ip_hash = ? AND created_at >= datetime('now', '-1 minute')"
-  ).bind(ip).first();
+  ).bind(ipHash).first();
   if ((recent?.total || 0) >= 5) return jsonResponse(request, { error: "Please wait before sending another message" }, 429, { "cache-control": "no-store" });
   const result = await env.DB.prepare(
     "INSERT INTO shout_messages (author, message, ip_hash) VALUES (?, ?, ?)"
-  ).bind(author || "Guest", message, ip).run();
+  ).bind(author || "Guest", message, ipHash).run();
   const item = await env.DB.prepare(
     "SELECT id, author, message, created_at AS createdAt FROM shout_messages WHERE id = ?"
   ).bind(result.meta.last_row_id).first();
