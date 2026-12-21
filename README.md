@@ -92,7 +92,7 @@ This is an inspiration reference, not a pixel-for-pixel reproduction of Apple's 
 - Community highlight with interactive like and share controls
 - Video discovery cards
 - Exchange-rate sample panel with an explicit non-live-data disclaimer
-- Live-player preview state; no stream source is configured
+- HLS live player with runtime configuration through the Cloudflare Worker; actual playback waits for a valid stream source
 - Malaysia and Myanmar news source links
 - Shoutbox demo that appends messages in the current page session only
 - In-page section search, keyboard Escape handling, skip link and visible keyboard focus styles
@@ -100,7 +100,7 @@ This is an inspiration reference, not a pixel-for-pixel reproduction of Apple's 
 
 ## Functional Boundaries
 
-This repository is a static frontend prototype. No API, authentication, database, live exchange-rate feed, streaming provider, persistent shoutbox, product catalog backend or news aggregation service is connected. The sign-in and service links are navigation placeholders pending their respective application routes. Demo values and preview states are labelled to avoid implying live integrations.
+This repository is a static frontend with a Cloudflare Worker API for live exchange rates, regional news and Live Player configuration. The HLS player is implemented, but actual playback remains unconfigured until a valid HTTPS HLS manifest is supplied. Authentication, persistent shoutbox storage and the product catalog backend are not connected. The sign-in and service links remain navigation placeholders pending their respective application routes.
 
 ## Run Locally
 
