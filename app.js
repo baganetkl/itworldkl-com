@@ -147,4 +147,107 @@
     input.value = "";
     input.focus();
   });
+  // Live public data integrations (read-only API hosted on Cloudflare Workers).
+  const API_BASE_URL = "https://itworldkl-api.baganetkl.workers.dev";
+
+  const formatRate = (value, currency) => {
+    if (!Number.isFinite(value)) return "Unavailable";
+    return new Intl.NumberFormat(undefined, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: currency === "MMK" ? 2 : 4
+    }).format(value);
+  };
+
+  async function loadExchangeRates() {
+    const status = $("#rate-status");
+    const fields = {
+      USD: $("#rate-usd"),
+      SGD: $("#rate-sgd"),
+      MMK: $("#rate-mmk")
+    };
+    try {
+      const response = await fetch(API_BASE_URL + "/api/rates", {
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) throw new Error("Rates API returned HTTP " + response.status);
+      const payload = await response.json();
+      if (payload.base !== "MYR" || !payload.rates) throw new Error("Invalid rates response");
+      for (const currency of Object.keys(fields)) {
+        const value = Number(payload.rates[currency]);
+        fields[currency].textContent = Number.isFinite(value)
+          ? formatRate(value, currency) + " " + currency
+          : "Unavailable";
+      }
+      if (status) {
+        const asOf = payload.asOf ? new Date(payload.asOf + "T00:00:00Z") : null;
+        const dateText = asOf && !Number.isNaN(asOf.valueOf())
+          ? new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(asOf)
+          : "latest available";
+        status.textContent = "1 MYR reference · Updated " + dateText;
+      }
+    } catch (error) {
+      Object.values(fields).forEach(field => { if (field) field.textContent = "Unavailable"; });
+      if (status) status.textContent = "Live rates are temporarily unavailable. Please try again later.";
+      console.error("ITWORLDKL exchange rates:", error);
+    }
+  }
+
+  async function loadNews(region, containerId, regionLabel) {
+    const container = $("#" + containerId);
+    if (!container) return;
+    try {
+      const response = await fetch(API_BASE_URL + "/api/news?region=" + encodeURIComponent(region), {
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) throw new Error("News API returned HTTP " + response.status);
+      const payload = await response.json();
+      if (!Array.isArray(payload.items) || payload.items.length === 0) {
+        throw new Error("No headlines are currently available");
+      }
+      const fragment = document.createDocumentFragment();
+      payload.items.slice(0, 5).forEach(item => {
+        if (!item || typeof item.title !== "string" || typeof item.url !== "string") return;
+        let safeUrl;
+        try {
+          safeUrl = new URL(item.url);
+          if (safeUrl.protocol !== "https:") return;
+        } catch { return; }
+
+        const link = document.createElement("a");
+        link.className = "news-link live-news-link";
+        link.href = safeUrl.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        const source = document.createElement("span");
+        source.className = "news-date";
+        source.textContent = String(payload.source || regionLabel).toUpperCase();
+
+        const title = document.createElement("b");
+        title.textContent = item.title;
+
+        const meta = document.createElement("small");
+        const date = item.publishedAt ? new Date(item.publishedAt) : null;
+        meta.textContent = date && !Number.isNaN(date.valueOf())
+          ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(date)
+          : "Read full story";
+
+        link.append(source, title, meta);
+        fragment.append(link);
+      });
+      if (!fragment.childNodes.length) throw new Error("Feed did not contain usable headlines");
+      container.replaceChildren(fragment);
+    } catch (error) {
+      const message = document.createElement("p");
+      message.className = "feed-status";
+      message.textContent = regionLabel + " headlines are temporarily unavailable. Visit the source website below.";
+      container.replaceChildren(message);
+      console.error("ITWORLDKL " + regionLabel + " news:", error);
+    }
+  }
+
+  loadExchangeRates();
+  loadNews("MY", "news-malaysia-feed", "Malaysia");
+  loadNews("MM", "news-myanmar-feed", "Myanmar");
+
 })();

@@ -37,3 +37,13 @@ button { touch-action: manipulation; }
 @media (hover: none) {
   .service-card:hover, .product-card:hover { transform: none; }
 }
+
+/* Live data modules */
+#rate-table strong { font-variant-numeric: tabular-nums; }
+#rate-status { min-height: 1.4em; }
+.news-feed-list { min-height: 42px; }
+.feed-status { margin: 8px 0; color: #92969a; font-size: 9px; line-height: 1.5; }
+.live-news-link { padding: 9px 0 7px; }
+.live-news-link b { line-height: 1.45; }
+.news-source-link { display: inline-block; margin-top: 5px; color: #527b9a; font-size: 9px; font-weight: 700; }
+.news-source-link:hover { text-decoration: underline; }

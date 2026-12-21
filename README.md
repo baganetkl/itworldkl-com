@@ -138,3 +138,25 @@ No automated test suite or production build pipeline is configured in this stati
 ## Status
 
 Frontend homepage implementation completed for the agreed static UI scope. Backend and third-party integrations remain out of scope.
+
+
+## Live API Integrations
+
+The homepage consumes a read-only Cloudflare Worker API:
+
+- `GET /api/rates`: daily USD, SGD and MMK reference rates converted to a MYR base using CurrencyFreaks Open Rates data.
+- `GET /api/news?region=MY`: latest Malaysia headlines from the BERNAMA English RSS feed.
+- `GET /api/news?region=MM`: latest Myanmar headlines from the Myanmar Now English RSS feed.
+- `GET /health`: API health check.
+
+The Worker is source-controlled at `worker/itworldkl-api.js` and deployed as `itworldkl-api` on the Baganet Cloudflare Workers account. The frontend calls `https://itworldkl-api.baganetkl.workers.dev`. The Worker restricts browser CORS origins to the production site and local development, validates the requested news region, only fetches fixed upstream feed URLs, validates outbound story links as HTTPS, and applies edge caching to reduce upstream requests.
+
+Exchange rates are daily indicative references and must not be represented as bank cash, remittance or executable market rates. CurrencyFreaks attribution is displayed in the rate module. News modules display publisher headlines and link readers to the original articles; no full article content is republished.
+
+### API limitations
+
+- Upstream feed availability and publication schedules are controlled by the publishers.
+- The RSS integration displays up to five recent headlines per publisher.
+- If an upstream provider is unavailable, the homepage displays a clear fallback message and retains the publisher website link.
+- The API does not store user data or require browser-side API keys.
+
