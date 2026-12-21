@@ -162,26 +162,52 @@ Exchange rates are daily indicative references and must not be represented as ba
 
 
 
-## Live Player — HLS integration
+## Live Player — self-hosted HLS
 
-The Live Player uses a provider-neutral HLS playback interface:
+The frontend uses a provider-neutral HLS player:
 
-- The frontend requests `GET /api/live` from the Cloudflare Worker only when a visitor starts playback.
-- The Worker reads `LIVE_HLS_URL` and optional `LIVE_TITLE` from its runtime environment. The URL is never embedded in the public frontend bundle.
-- The player uses hls.js where Media Source Extensions are supported and falls back to native HLS playback where available (including Safari).
-- Playback status is reflected in the UI. The player reports an unconfigured/offline state when no source is supplied and does not display a fake LIVE badge.
-- HLS manifests must be served over HTTPS and the streaming provider must permit cross-origin playback from `https://itworldkl.com` and `https://www.itworldkl.com`.
+- The browser requests `GET /api/live` only when a visitor starts playback.
+- The Cloudflare Worker reads `LIVE_HLS_URL` and optional `LIVE_TITLE`; the playback URL is not embedded in the frontend bundle.
+- hls.js is loaded lazily where Media Source Extensions are available; native HLS is used where supported.
+- The player only displays LIVE after the browser reports actual playback.
 
-### Configure a broadcast source
+### Streaming architecture
 
-In Cloudflare Dashboard → Workers & Pages → `itworldkl-api` → Settings → Variables and Secrets, add:
+Cloudflare Stream Live Inputs is not enabled on the connected Cloudflare account (the API returns `403 — Cloudflare Stream not enabled`). A self-hosted MediaMTX deployment bundle is therefore included under `streaming/`.
 
-- `LIVE_HLS_URL`: the broadcaster's HTTPS HLS manifest URL ending in `.m3u8`.
-- `LIVE_TITLE` (optional): a short channel title, e.g. `ITWORLDKL Live`.
+- **Ingest:** OBS or another encoder publishes RTMP to MediaMTX on the VPS.
+- **Packaging:** MediaMTX packages the incoming stream as HLS.
+- **Viewer delivery:** Cloudflare Tunnel exposes the HLS HTTP origin over HTTPS at `live.itworldkl.com`; port 8888 remains bound to localhost.
+- **Playback:** the website uses `https://live.itworldkl.com/live/index.m3u8`.
+- **Resource controls:** Docker Compose limits MediaMTX to 384 MB memory and 1 CPU, disables unused protocols and recording, and keeps HLS segments in memory.
 
-Deploy the Worker after setting the variables. Never put RTMP ingest URLs, stream keys, or provider API tokens in frontend code. The public HLS playback manifest is intended for viewers; broadcaster ingest credentials must remain private.
+MediaMTX configuration reference: [mediamtx.org](https://mediamtx.org/docs/references/configuration-file).
 
-**Cloudflare Stream availability:** The connected Cloudflare account currently returns `403 — Cloudflare Stream not enabled` for the Live Inputs API. The player is therefore implemented against the standard HLS interface and can use Cloudflare Stream once that product is enabled, or another HLS-compatible provider. No Live Input or broadcast source has been created, and actual live playback remains pending a valid HLS manifest.
+### Deploy the streaming origin
 
-Cloudflare Stream supports HLS manifests for live inputs and can be used with custom HLS players. See the [Cloudflare Stream live playback guide](https://developers.cloudflare.com/stream/stream-live/watch-live-stream/) and [hls.js documentation](https://github.com/video-dev/hls.js).
+Run these steps on the target Ubuntu VPS. They are not run by GitHub Actions and do not modify the existing website Worker.
 
+1. Install Docker Engine and the Docker Compose plugin if they are not already installed.
+2. Clone this repository on the VPS and enter its `streaming/` directory.
+3. Generate a unique password with at least 32 characters using only letters, digits, underscore or hyphen. Keep it private.
+4. Deploy the service:
+
+       export LIVE_PUBLISH_PASSWORD='YOUR_PRIVATE_RANDOM_PASSWORD'
+       bash deploy.sh
+       unset LIVE_PUBLISH_PASSWORD
+
+   The script creates a local `mediamtx.runtime.yml` file with mode 600; that file is ignored by Git and must never be committed.
+5. Allow TCP port 1935 only from the trusted broadcaster's public IP in the VPS firewall. Do not expose the HLS port 8888 publicly; it is bound to localhost for Cloudflare Tunnel.
+6. Add a Cloudflare Tunnel ingress rule based on `cloudflared-config.yml.example`, mapping `live.itworldkl.com` to `http://127.0.0.1:8888`. Create the corresponding public hostname/DNS route in the existing tunnel.
+7. In OBS, use the RTMP server URL `rtmp://YOUR_VPS_PUBLIC_IP:1935/live` with the publisher username and private password supplied as MediaMTX RTMP query credentials (`user=publisher`, `pass=YOUR_PRIVATE_RANDOM_PASSWORD`). Keep the password out of screenshots, chat messages and source control.
+8. Start the broadcast and confirm the HLS manifest is available at `https://live.itworldkl.com/live/index.m3u8`.
+9. In Cloudflare Dashboard → Workers & Pages → `itworldkl-api` → Settings → Variables and Secrets, set:
+   - `LIVE_HLS_URL=https://live.itworldkl.com/live/index.m3u8`
+   - `LIVE_TITLE=ITWORLDKL Live`
+10. Verify `GET https://itworldkl-api.baganetkl.workers.dev/api/live` returns `configured: true`, then test playback on desktop and mobile browsers.
+
+**Important security note:** RTMP on TCP 1935 is not encrypted by default. Restrict that port to the broadcaster's trusted source IP at the VPS firewall and use a unique high-entropy publish password. If the broadcaster has no stable source IP, do not open RTMP broadly; switch the ingest design to an encrypted transport before public use. Viewer traffic is HTTPS through Cloudflare Tunnel.
+
+### Current deployment boundary
+
+The repository now contains the complete MediaMTX Docker deployment bundle and Cloudflare Tunnel example, but the VPS service has **not** been started from this chat. The connected Cloudflare account cannot create a Cloudflare Stream Live Input, and no broadcaster source is currently publishing. Actual live playback remains pending VPS deployment, tunnel/DNS setup, and the first real broadcast. No RTMP password, stream key or API token is stored in this repository.
