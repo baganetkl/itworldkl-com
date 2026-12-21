@@ -6,8 +6,8 @@ Main-page UI design project for ITWORLDKL.
 
 - Main page UI only
 - Desktop web view and mobile web view
-- No backend implementation
-- No functional integrations in the initial design phase
+- Cloudflare Worker API integrations for exchange rates, regional news and Live Player configuration
+- Self-hosted MediaMTX streaming deployment bundle for the Live Player
 - No subpage UI design in this phase
 
 ## Design Direction
@@ -121,7 +121,7 @@ Then open http://localhost:8000.
 - Check desktop two-column layout and mobile single-column layout.
 - Check mobile navigation open/close and navigation link behavior.
 - Check section search for matching and unmatched terms.
-- Check Like, Share fallback, live preview toggle and Shoutbox submission.
+- Check Like, Share fallback, Live Player offline/ready/error states and Shoutbox submission.
 - Check keyboard focus, Escape handling and reduced-motion preferences.
 - Check browser console and network requests for runtime errors.
 
@@ -137,7 +137,7 @@ No automated test suite or production build pipeline is configured in this stati
 
 ## Status
 
-Frontend homepage implementation completed for the agreed static UI scope. Backend and third-party integrations remain out of scope.
+Homepage frontend and read-only Cloudflare Worker integrations are implemented. Persistent user accounts, product catalog storage, social posting and persistent Shoutbox storage remain future backend work.
 
 
 ## Live API Integrations
@@ -199,7 +199,7 @@ Run these steps on the target Ubuntu VPS. They are not run by GitHub Actions and
    The script creates a local `mediamtx.runtime.yml` file with mode 600; that file is ignored by Git and must never be committed.
 5. Allow TCP port 1935 only from the trusted broadcaster's public IP in the VPS firewall. Do not expose the HLS port 8888 publicly; it is bound to localhost for Cloudflare Tunnel.
 6. Add a Cloudflare Tunnel ingress rule based on `cloudflared-config.yml.example`, mapping `live.itworldkl.com` to `http://127.0.0.1:8888`. Create the corresponding public hostname/DNS route in the existing tunnel.
-7. In OBS, use the RTMP server URL `rtmp://YOUR_VPS_PUBLIC_IP:1935/live` with the publisher username and private password supplied as MediaMTX RTMP query credentials (`user=publisher`, `pass=YOUR_PRIVATE_RANDOM_PASSWORD`). Keep the password out of screenshots, chat messages and source control.
+7. In OBS, use the RTMP server URL `rtmp://YOUR_VPS_PUBLIC_IP:1935/live?user=publisher&pass=YOUR_PRIVATE_RANDOM_PASSWORD`. Keep the password out of screenshots, chat messages and source control. MediaMTX documents this RTMP query-parameter authentication format in its [authentication guide](https://mediamtx.org/docs/features/authentication).
 8. Start the broadcast and confirm the HLS manifest is available at `https://live.itworldkl.com/live/index.m3u8`.
 9. In Cloudflare Dashboard → Workers & Pages → `itworldkl-api` → Settings → Variables and Secrets, set:
    - `LIVE_HLS_URL=https://live.itworldkl.com/live/index.m3u8`
