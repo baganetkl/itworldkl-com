@@ -6,7 +6,6 @@ services:
     init: true
     ports:
       - "1935:1935/tcp"
-      - "127.0.0.1:8888:8888/tcp"
     volumes:
       - ./mediamtx.runtime.yml:/mediamtx.yml:ro
     mem_limit: 384m
@@ -22,4 +21,24 @@ services:
       driver: json-file
       options:
         max-size: "10m"
+        max-file: "3"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: itworldkl-cloudflared
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${TUNNEL_TOKEN:?Set TUNNEL_TOKEN}"]
+    depends_on:
+      - mediamtx
+    mem_limit: 96m
+    cpus: 0.25
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
         max-file: "3"
