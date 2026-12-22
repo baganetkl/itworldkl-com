@@ -163,18 +163,20 @@ async function postShout(request, env) {
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (displayName.length < 1 || displayName.length > 32) return jsonResponse(request, { error: "Display name must be 1–32 characters" }, 400);
   if (message.length < 1 || message.length > 500) return jsonResponse(request, { error: "Message must be 1–500 characters" }, 400);
-  if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(message)) return jsonResponse(request, { error: "Message contains unsupported control characters" }, 400);
-  const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO shout_messages (id, display_name, message) VALUES (?, ?, ?)").bind(id, displayName, message).run();
-  return jsonResponse(request, { ok: true, id }, 201, { "cache-control": "no-store" });
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(message)) return jsonResponse(request, { error: "Message contains unsupported control characters" }, 400);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  const ipHash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  const result = await env.DB.prepare("INSERT INTO shout_messages (author, display_name, message, ip_hash) VALUES (?, ?, ?, ?)").bind(displayName, displayName, message, ipHash).run();
+  return jsonResponse(request, { ok: true, id: result.meta?.last_row_id ?? null }, 201, { "cache-control": "no-store" });
 }
 async function likeShout(request, env, id) {
   if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
-  const result = await env.DB.prepare("UPDATE shout_messages SET likes = likes + 1 WHERE id = ? AND status = 'published'").bind(id).run();
+  const result = await env.DB.prepare("UPDATE shout_messages SET likes = likes + 1 WHERE id = ? AND status = 'published' AND deleted_at IS NULL").bind(id).run();
   if (!result.meta?.changes) return jsonResponse(request, { error: "Message not found" }, 404);
   return jsonResponse(request, { ok: true }, 200, { "cache-control": "no-store" });
 }
-\nexport default {
+export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsFor(request) });
