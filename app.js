@@ -331,7 +331,7 @@
   const catalogMore = $("#catalog-more");
   const catalogCount = $("#catalog-count");
   const WHATSAPP_NUMBER = "601126238907";
-  const CATALOG_PAGE_SIZE = 24;
+  const CATALOG_PAGE_SIZE = 12;
   let catalogItems = [];
   let catalogVisible = 0;
 
@@ -354,7 +354,7 @@
     meta.className = "product-meta";
     const details = document.createElement("div");
     const name = document.createElement("b");
-    name.textContent = "Design " + id;
+    name.textContent = "Designed " + id;
     const price = document.createElement("small");
     price.textContent = "Price on request";
     details.append(name, price);
@@ -399,7 +399,7 @@
     ].join("\n");
     dialog.querySelector(".product-dialog-image").src = imageUrl;
     dialog.querySelector(".product-dialog-image").alt = "Design " + id;
-    dialog.querySelector(".product-dialog-title").textContent = "Design " + id;
+    dialog.querySelector(".product-dialog-title").textContent = "Designed " + id;
     dialog.querySelector(".product-download").href = imageUrl;
     dialog.querySelector(".product-whatsapp").href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
     if (!dialog.open) dialog.showModal();
