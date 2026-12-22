@@ -69,15 +69,22 @@ async function browse(request, env, url) {
   const limit = Number.isInteger(limitRaw) ? Math.min(MAX_LIMIT, Math.max(1, limitRaw)) : 18;
   const cursor = p.get("cursor");
   if (cursor) {
-    const [createdAt, listingId] = cursor.split("~");
-    if (createdAt && listingId && sort !== "price_asc" && sort !== "price_desc") { where.push("(l.published_at<? OR (l.published_at=? AND l.id<?))"); values.push(createdAt, createdAt, listingId); }
+    const split = cursor.indexOf("~");
+    const key = split >= 0 ? cursor.slice(0, split) : "";
+    const listingId = split >= 0 ? cursor.slice(split + 1) : "";
+    if (key && listingId) {
+      if (sort === "price_asc" && /^\\d+$/.test(key)) { where.push("(l.price_minor>? OR (l.price_minor=? AND l.id>?))"); values.push(Number(key), Number(key), listingId); }
+      else if (sort === "price_desc" && /^\\d+$/.test(key)) { where.push("(l.price_minor<? OR (l.price_minor=? AND l.id<?))"); values.push(Number(key), Number(key), listingId); }
+      else if (sort !== "price_asc" && sort !== "price_desc") { where.push("(l.published_at<? OR (l.published_at=? AND l.id<?))"); values.push(key, key, listingId); }
+    }
   }
   const rows = await env.DB.prepare(listingSelect().replace("WHERE l.status='active' AND l.deleted_at IS NULL", "WHERE " + where.join(" AND ")) + " ORDER BY " + order + " LIMIT ?").bind(...values, limit + 1).all();
   const hasMore = (rows.results || []).length > limit;
   const page = (rows.results || []).slice(0, limit);
   const items = await withImages(env, page);
   const last = page[page.length - 1];
-  return json({ items, nextCursor: hasMore && last && sort !== "price_asc" && sort !== "price_desc" ? last.published_at + "~" + last.id : null });
+  const cursorKey = sort === "price_asc" || sort === "price_desc" ? String(last?.price_minor ?? "") : (last?.published_at || "");
+  return json({ items, nextCursor: hasMore && last ? cursorKey + "~" + last.id : null });
 }
 async function detail(env, listingId) {
   const row = await env.DB.prepare(listingSelect() + " AND l.id=?").bind(listingId).first();
@@ -158,6 +165,30 @@ async function sendMessage(request,env,user,conversationId) {
   await env.DB.prepare("UPDATE marketplace_conversations SET updated_at=? WHERE id=?").bind(timestamp,conversationId).run();
   return json({id:messageId,created_at:timestamp},201);
 }
+async function reportListing(request,env,user) {
+  const body=await request.json().catch(()=>null);
+  const listingId=clean(body?.listing_id,36), reportedUserId=clean(body?.reported_user_id,128);
+  const reason=clean(body?.reason,32), details=clean(body?.details,2000);
+  const allowed=new Set(["spam","fraud_suspected","prohibited_item","misleading","harassment","other"]);
+  if((!listingId&&!reportedUserId)||!allowed.has(reason))return json({error:"Provide a listing or user and a valid report reason"},400);
+  if(listingId){const listing=await env.DB.prepare("SELECT id FROM marketplace_listings WHERE id=? AND status='active' AND deleted_at IS NULL").bind(listingId).first();if(!listing)return json({error:"Listing not found"},404);}
+  const reportId=id();
+  await env.DB.prepare("INSERT INTO marketplace_reports (id,reporter_user_id,listing_id,reported_user_id,reason,details) VALUES (?,?,?,?,?,?)").bind(reportId,user.id,listingId||null,reportedUserId||null,reason,details).run();
+  return json({ok:true,id:reportId},201);
+}
+async function adminQueue(env,user) {
+  if(user.role!=="admin"&&user.role!=="moderator")return json({error:"Moderator access required"},403);
+  const rows=await env.DB.prepare("SELECT l.id,l.title,l.description,l.price_minor,l.currency,l.condition,l.location_text,l.created_at,c.name_en AS category_name FROM marketplace_listings l JOIN marketplace_categories c ON c.id=l.category_id WHERE l.status='pending' AND l.deleted_at IS NULL ORDER BY l.created_at ASC LIMIT 100").all();
+  return json({items:rows.results||[]});
+}
+async function moderateListing(request,env,user,listingId) {
+  if(user.role!=="admin"&&user.role!=="moderator")return json({error:"Moderator access required"},403);
+  const body=await request.json().catch(()=>null), action=clean(body?.action,16), note=clean(body?.note,1000);
+  if(!["approve","reject"].includes(action))return json({error:"Action must be approve or reject"},400);
+  const status=action==="approve"?"active":"rejected", timestamp=now();
+  const result=await env.DB.prepare("UPDATE marketplace_listings SET status=?,moderation_note=?,published_at=?,updated_at=? WHERE id=? AND status='pending' AND deleted_at IS NULL").bind(status,note,timestamp,timestamp,listingId).run();
+  return result.meta.changes?json({ok:true,status}):json({error:"Pending listing not found"},404);
+}
 export default {
   async fetch(request,env) {
     const url=new URL(request.url), path=url.pathname.replace(/\/$/,"")||"/";
@@ -184,6 +215,10 @@ export default {
         if(action==="save"&&request.method==="DELETE")return await saveListing(env,user,listingId,true);
         if(action==="conversations"&&request.method==="POST")return await startConversation(env,user,listingId);
       }
+      if(request.method==="POST"&&route==="/reports")return await reportListing(request,env,user);
+      if(request.method==="GET"&&route==="/admin/listings/pending")return await adminQueue(env,user);
+      const moderationMatch=route.match(/^\\/admin\\/listings\\/([a-f0-9-]{36})\\/moderate$/i);
+      if(request.method==="POST"&&moderationMatch)return await moderateListing(request,env,user,moderationMatch[1]);
       if(request.method==="GET"&&route==="/conversations")return await conversations(env,user);
       const conversationMatch=route.match(/^\/conversations\/([a-f0-9-]{36})\/messages$/i);
       if(conversationMatch){if(request.method==="GET")return await messages(env,user,conversationMatch[1]);if(request.method==="POST")return await sendMessage(request,env,user,conversationMatch[1]);}
