@@ -29,19 +29,21 @@ Browse query parameters: `q`, `category`, `location`, `currency`, `minPrice`, `m
 
 ## Authentication integration — required before account features go live
 
-The API deliberately fails closed. It requires a private Cloudflare Worker service binding named `AUTH` that calls the central ITWORLDKL authentication service at `POST https://auth.internal/internal/verify`, forwarding the incoming session cookie. The verifier must return:
+The API deliberately fails closed. It requires a private Cloudflare Worker service binding named `AUTH` that calls the existing central ITWORLDKL authentication Worker at `GET https://auth.internal/user/me`, forwarding the incoming HttpOnly `itw_session` cookie. The existing verifier returns:
 
 ```json
 {
   "authenticated": true,
   "user": {
     "id": "stable-central-user-id",
+    "email": "member@example.com",
+    "display_name": "Member",
     "role": "user"
   }
 }
 ```
 
-The central authentication service must validate signature, expiry, issuer, audience and revocation server-side. The Marketplace never accepts a user ID or role from request JSON. Moderator roles are `moderator` or `admin`. Until the existing `/user` SSO service exposes this private verification contract, authenticated endpoints return 401; do not replace this with browser-supplied IDs or an unsigned cookie.
+The central authentication service validates the session token hash, expiry and active account status server-side. The Marketplace never accepts a user ID or role from request JSON. Moderator roles are `moderator` or `admin`. The private service binding is configured on the deployed Marketplace Worker.
 
 ## Data and validation rules
 
