@@ -152,7 +152,7 @@ async function getLive(request, env) {
 
 async function getShouts(request, env) {
   if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
-  const result = await env.DB.prepare("SELECT id, display_name, message, likes, created_at FROM shout_messages WHERE status = 'published' ORDER BY created_at DESC LIMIT 50").all();
+  const result = await env.DB.prepare("SELECT id, COALESCE(display_name, author, 'Guest') AS display_name, message, likes, created_at FROM shout_messages WHERE status = 'published' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 50").all();
   return jsonResponse(request, { messages: result.results || [] }, 200, { "cache-control": "no-store" });
 }
 async function postShout(request, env) {
