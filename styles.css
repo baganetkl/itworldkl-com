@@ -3,3 +3,14 @@
 @media(max-width:650px){.topbar-inner{height:58px;padding:0 15px;gap:12px}.brand{font-size:15px}.brand-mark{width:30px;height:30px}.menu-toggle{display:block;margin-left:auto;font-size:20px}.header-actions{gap:5px}.sign-in{padding:6px 8px}.main-nav{display:none;position:absolute;top:58px;left:0;right:0;height:auto;background:#25272a;padding:7px 15px 12px;box-shadow:0 6px 10px #0003;flex-direction:column;align-items:stretch}.main-nav.open{display:flex}.main-nav a{height:auto;padding:10px;border-bottom:1px solid #ffffff12}.main-nav a.active{border-left:2px solid #a9cbed;border-bottom-color:#ffffff12}.search-panel{padding:10px 15px}.search-panel span{display:none}.page-shell{padding:0 14px}.welcome-strip{padding:11px 1px;font-size:8px}.page-grid{display:flex;flex-direction:column;gap:20px}.primary-column,.sidebar{width:100%}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.shoutbox,.side-promo{grid-column:1/-1}.hero{min-height:230px;padding:24px 20px}.hero h1{font-size:27px}.hero p{max-width:290px;font-size:11px}.hero-art{width:35%;opacity:.75;right:-15px}.hero-monogram{font-size:65px}.orbit{width:170px;height:170px}.orbit-two{width:220px;height:220px}.hero-caption{display:none}.section-block{margin-top:20px}.service-image{height:118px}.section-heading h2{font-size:17px}.footer{gap:9px}.footer>div{margin-left:0;width:100%;order:3}.footer small{order:4}}
 @media(max-width:390px){.sidebar{grid-template-columns:1fr}.shoutbox,.side-promo{grid-column:auto}.hero-art{opacity:.42}.hero-copy{max-width:100%}.hero h1{font-size:25px}.service-image{height:105px}.service-info{padding:9px}.section-note{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Real Cloudflare R2 catalog images */
+.r2-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.r2-product-card { display: block; min-width: 0; overflow: hidden; }
+.r2-product-photo { aspect-ratio: 1 / 1; overflow: hidden; background: #e9edf0; }
+.r2-product-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.r2-product-card .product-meta { min-height: 48px; padding: 8px; gap: 5px; }
+.r2-product-card .product-meta b { font-size: 10px; }
+.r2-product-card .product-meta small { overflow-wrap: anywhere; font-size: 8px; }
+.r2-catalog-note { margin: 8px 0 0; color: #92969a; font-size: 9px; }
+@media (max-width: 650px) { .r2-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
