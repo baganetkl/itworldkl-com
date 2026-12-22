@@ -336,7 +336,7 @@
   let catalogVisible = 0;
 
   function createProductCard(filename) {
-    const id = filename.replace(/\\.(?:webp|jpg)$/i, "");
+    const id = filename.replace(/\.(?:webp|jpg)$/i, "");
     const imageUrl = "https://cdn.itworldkl.com/photo/" + filename;
     const card = document.createElement("article");
     card.className = "product-card r2-product-card catalog-product-card";
@@ -387,7 +387,7 @@
 
   function openProduct(filename) {
     const dialog = ensureProductDialog();
-    const id = filename.replace(/\\.(?:webp|jpg)$/i, "");
+    const id = filename.replace(/\.(?:webp|jpg)$/i, "");
     const imageUrl = "https://cdn.itworldkl.com/photo/" + filename;
     const message = [
       "Hello IT WORLD JERSEY! I would like to order this product.",
@@ -396,7 +396,7 @@
       "Product ID: " + id,
       "Product Image: " + imageUrl,
       "Please confirm price and availability. Thank you!"
-    ].join("\\n");
+    ].join("\n");
     dialog.querySelector(".product-dialog-image").src = imageUrl;
     dialog.querySelector(".product-dialog-image").alt = "Design " + id;
     dialog.querySelector(".product-dialog-title").textContent = "Design " + id;
@@ -423,7 +423,7 @@
       if (!response.ok) throw new Error("Catalogue returned HTTP " + response.status);
       const payload = await response.json();
       if (!Array.isArray(payload.products) || payload.products.length === 0) throw new Error("Catalogue is empty");
-      catalogItems = payload.products.filter(filename => typeof filename === "string" && /^[A-Za-z0-9]+\\.(?:webp|jpg)$/i.test(filename));
+      catalogItems = payload.products.filter(filename => typeof filename === "string" && /^[A-Za-z0-9]+\.(?:webp|jpg)$/i.test(filename));
       productGrid.replaceChildren();
       renderCatalogPage();
     } catch (error) {
