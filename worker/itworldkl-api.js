@@ -186,7 +186,7 @@ export default {
       if (url.pathname === "/api/live") return await getLive(request, env);
       if (url.pathname === "/api/shouts" && request.method === "GET") return await getShouts(request, env);
       if (url.pathname === "/api/shouts" && request.method === "POST") return await postShout(request, env);
-      const likeMatch = url.pathname.match(/^\\/api\\/shouts\\/([0-9a-f-]{36})\\/like$/i);
+      const likeMatch = url.pathname.match(/^\/api\/shouts\/(\d+)\/like$/i);
       if (likeMatch && request.method === "POST") return await likeShout(request, env, likeMatch[1]);
       if (url.pathname === "/api/rates") return await getRates(request);
       if (url.pathname === "/api/news") {
