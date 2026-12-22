@@ -149,7 +149,32 @@ async function getLive(request, env) {
   }, 200, { "cache-control": "no-store" });
 }
 
-export default {
+
+async function getShouts(request, env) {
+  if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
+  const result = await env.DB.prepare("SELECT id, display_name, message, likes, created_at FROM shout_messages WHERE status = 'published' ORDER BY created_at DESC LIMIT 50").all();
+  return jsonResponse(request, { messages: result.results || [] }, 200, { "cache-control": "no-store" });
+}
+async function postShout(request, env) {
+  if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
+  let body;
+  try { body = await request.json(); } catch { return jsonResponse(request, { error: "Request body must be valid JSON" }, 400); }
+  const displayName = typeof body.display_name === "string" ? body.display_name.trim().replace(/\\s+/g, " ") : "";
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (displayName.length < 1 || displayName.length > 32) return jsonResponse(request, { error: "Display name must be 1–32 characters" }, 400);
+  if (message.length < 1 || message.length > 500) return jsonResponse(request, { error: "Message must be 1–500 characters" }, 400);
+  if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(message)) return jsonResponse(request, { error: "Message contains unsupported control characters" }, 400);
+  const id = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO shout_messages (id, display_name, message) VALUES (?, ?, ?)").bind(id, displayName, message).run();
+  return jsonResponse(request, { ok: true, id }, 201, { "cache-control": "no-store" });
+}
+async function likeShout(request, env, id) {
+  if (!env?.DB) return jsonResponse(request, { error: "Shoutbox database is not configured" }, 503, { "cache-control": "no-store" });
+  const result = await env.DB.prepare("UPDATE shout_messages SET likes = likes + 1 WHERE id = ? AND status = 'published'").bind(id).run();
+  if (!result.meta?.changes) return jsonResponse(request, { error: "Message not found" }, 404);
+  return jsonResponse(request, { ok: true }, 200, { "cache-control": "no-store" });
+}
+\nexport default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsFor(request) });
@@ -157,6 +182,10 @@ export default {
     if (url.pathname === "/health") return jsonResponse(request, { status: "ok", service: "itworldkl-api", timestamp: new Date().toISOString() });
     try {
       if (url.pathname === "/api/live") return await getLive(request, env);
+      if (url.pathname === "/api/shouts" && request.method === "GET") return await getShouts(request, env);
+      if (url.pathname === "/api/shouts" && request.method === "POST") return await postShout(request, env);
+      const likeMatch = url.pathname.match(/^\\/api\\/shouts\\/([0-9a-f-]{36})\\/like$/i);
+      if (likeMatch && request.method === "POST") return await likeShout(request, env, likeMatch[1]);
       if (url.pathname === "/api/rates") return await getRates(request);
       if (url.pathname === "/api/news") {
         const region = (url.searchParams.get("region") || "").toUpperCase();
