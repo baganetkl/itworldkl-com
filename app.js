@@ -326,6 +326,119 @@
 
 
 
+
+  const productGrid = $("#jersey-product-grid");
+  const catalogMore = $("#catalog-more");
+  const catalogCount = $("#catalog-count");
+  const WHATSAPP_NUMBER = "601126238907";
+  const CATALOG_PAGE_SIZE = 24;
+  let catalogItems = [];
+  let catalogVisible = 0;
+
+  function createProductCard(filename) {
+    const id = filename.replace(/\\.(?:webp|jpg)$/i, "");
+    const imageUrl = "https://cdn.itworldkl.com/photo/" + filename;
+    const card = document.createElement("article");
+    card.className = "product-card r2-product-card catalog-product-card";
+    const preview = document.createElement("button");
+    preview.className = "catalog-image-button";
+    preview.type = "button";
+    preview.setAttribute("aria-label", "Zoom product " + id);
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = "IT WORLD JERSEY Design " + id;
+    image.loading = "lazy";
+    image.decoding = "async";
+    preview.append(image);
+    const meta = document.createElement("div");
+    meta.className = "product-meta";
+    const details = document.createElement("div");
+    const name = document.createElement("b");
+    name.textContent = "Design " + id;
+    const price = document.createElement("small");
+    price.textContent = "Price on request";
+    details.append(name, price);
+    const order = document.createElement("button");
+    order.className = "catalog-order-button";
+    order.type = "button";
+    order.textContent = "Order ↗";
+    meta.append(details, order);
+    card.append(preview, meta);
+    const open = () => openProduct(filename);
+    preview.addEventListener("click", open);
+    order.addEventListener("click", open);
+    return card;
+  }
+
+  let productDialog;
+  function ensureProductDialog() {
+    if (productDialog) return productDialog;
+    productDialog = document.createElement("dialog");
+    productDialog.className = "product-dialog";
+    productDialog.setAttribute("aria-label", "Product details");
+    productDialog.innerHTML = '<div class="product-dialog-panel"><button class="product-dialog-close" type="button" aria-label="Close">×</button><img class="product-dialog-image" alt=""><div class="product-dialog-info"><div><span class="eyebrow">IT WORLD JERSEY</span><h3 class="product-dialog-title"></h3><p class="product-dialog-price">Price on request</p></div><div class="product-dialog-actions"><a class="product-download" target="_blank" rel="noopener noreferrer">Open / Download image ↗</a><a class="product-whatsapp" target="_blank" rel="noopener noreferrer">Chat to Ask / Click to Order ↗</a></div></div></div>';
+    document.body.append(productDialog);
+    productDialog.querySelector(".product-dialog-close").addEventListener("click", () => productDialog.close());
+    productDialog.addEventListener("click", event => {
+      if (event.target === productDialog) productDialog.close();
+    });
+    return productDialog;
+  }
+
+  function openProduct(filename) {
+    const dialog = ensureProductDialog();
+    const id = filename.replace(/\\.(?:webp|jpg)$/i, "");
+    const imageUrl = "https://cdn.itworldkl.com/photo/" + filename;
+    const message = [
+      "Hello IT WORLD JERSEY! I would like to order this product.",
+      "Product Name: Designed " + id,
+      "Design: Design " + id,
+      "Product ID: " + id,
+      "Product Image: " + imageUrl,
+      "Please confirm price and availability. Thank you!"
+    ].join("\\n");
+    dialog.querySelector(".product-dialog-image").src = imageUrl;
+    dialog.querySelector(".product-dialog-image").alt = "Design " + id;
+    dialog.querySelector(".product-dialog-title").textContent = "Design " + id;
+    dialog.querySelector(".product-download").href = imageUrl;
+    dialog.querySelector(".product-whatsapp").href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function renderCatalogPage() {
+    if (!productGrid) return;
+    const end = Math.min(catalogVisible + CATALOG_PAGE_SIZE, catalogItems.length);
+    const fragment = document.createDocumentFragment();
+    catalogItems.slice(catalogVisible, end).forEach(filename => fragment.append(createProductCard(filename)));
+    productGrid.append(fragment);
+    catalogVisible = end;
+    if (catalogCount) catalogCount.textContent = "Showing " + catalogVisible + " of " + catalogItems.length + " designs";
+    if (catalogMore) catalogMore.hidden = catalogVisible >= catalogItems.length;
+  }
+
+  async function loadProductCatalog() {
+    if (!productGrid) return;
+    try {
+      const response = await fetch("./product-catalog.json", { headers: { Accept: "application/json" }, cache: "no-cache" });
+      if (!response.ok) throw new Error("Catalogue returned HTTP " + response.status);
+      const payload = await response.json();
+      if (!Array.isArray(payload.products) || payload.products.length === 0) throw new Error("Catalogue is empty");
+      catalogItems = payload.products.filter(filename => typeof filename === "string" && /^[A-Za-z0-9]+\\.(?:webp|jpg)$/i.test(filename));
+      productGrid.replaceChildren();
+      renderCatalogPage();
+    } catch (error) {
+      const message = document.createElement("p");
+      message.className = "catalog-loading";
+      message.textContent = "Product catalogue is temporarily unavailable. Please try again later.";
+      productGrid.replaceChildren(message);
+      if (catalogCount) catalogCount.textContent = "";
+      console.error("ITWORLDKL product catalogue:", error);
+    }
+  }
+  catalogMore?.addEventListener("click", renderCatalogPage);
+  loadProductCatalog();
+
+
   const formatRate = (value, currency) => {
     if (!Number.isFinite(value)) return "Unavailable";
     return new Intl.NumberFormat(undefined, {
