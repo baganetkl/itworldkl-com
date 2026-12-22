@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17212d">
+<meta name="description" content="Buy and sell with the ITWORLDKL community. Discover local listings across Malaysia and beyond.">
+<title>Marketplace — ITWORLDKL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/marketplace/styles.css"><script src="/marketplace/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#listings">Skip to listings</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="/"><span class="brand-mark">IT</span><span>ITWORLD<span class="brand-light">KL</span><small>MARKETPLACE</small></span></a>
+<nav aria-label="Main navigation"><a href="/">Home</a><a class="active" href="/marketplace/">Marketplace</a><a href="/social/">Community</a><a href="/shoutbox/">Shoutbox</a></nav>
+<div class="header-actions"><a class="account-link" href="/user/login?returnTo=%2Fmarketplace%2F">Sign in</a><a class="sell-button" href="/user/login?returnTo=%2Fmarketplace%2Fsell%2F">＋ Sell an item</a></div></div></header>
+<main class="wrap">
+<section class="hero"><div><span class="eyebrow">ITWORLDKL COMMUNITY MARKET</span><h1>Find it. Love it.<br><em>Make it yours.</em></h1><p>Discover useful finds from people in the community. Buy and sell locally, with conversations directly between buyers and sellers.</p><a class="hero-cta" href="#listings">Explore listings <span>→</span></a></div><div class="hero-art" aria-hidden="true"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="hero-mark">M<span>.</span></div><small>BUY · SELL · CONNECT</small></div></section>
+<section class="search-panel" aria-label="Search marketplace"><label class="search-field"><span>⌕</span><input id="search" type="search" placeholder="What are you looking for?" autocomplete="off"></label><label class="location-field"><span>⌖</span><input id="location" type="text" placeholder="Location (e.g. Kuala Lumpur)"></label><button id="search-submit" type="button">Search</button></section>
+<div class="layout">
+<aside class="filters"><div class="filter-heading"><h2>Categories</h2><button id="clear-filters" type="button">Reset</button></div><div id="categories" class="category-list"><button class="category active" data-category="">All categories</button><p class="muted">Loading categories…</p></div>
+<div class="filter-group"><h3>Price range</h3><div class="price-inputs"><input id="min-price" type="number" min="0" placeholder="Min" aria-label="Minimum price"><span>—</span><input id="max-price" type="number" min="0" placeholder="Max" aria-label="Maximum price"></div></div>
+<div class="filter-group"><h3>Currency</h3><select id="currency"><option value="">Any currency</option><option>MYR</option><option>MMK</option><option>SGD</option><option>USD</option></select></div>
+<div class="filter-group"><h3>Condition</h3><select id="condition"><option value="">Any condition</option><option value="new">New</option><option value="like_new">Like new</option><option value="good">Good</option><option value="fair">Fair</option><option value="parts">For parts</option></select></div></aside>
+<section class="results" id="listings"><div class="results-heading"><div><span class="eyebrow">COMMUNITY FINDS</span><h2>Explore listings</h2><p id="result-count">Loading marketplace…</p></div><label class="sort-control"><span>Sort by</span><select id="sort"><option value="newest">Newest first</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></label></div>
+<div id="listing-grid" class="listing-grid" aria-live="polite"><div class="loading-card">Loading published listings…</div></div>
+<div class="load-row"><button id="load-more" type="button" hidden>Load more</button></div>
+</section></div>
+<section class="trust-strip"><div><b>Local community</b><span>Discover listings shared by people.</span></div><div><b>Direct conversations</b><span>Contact sellers before making a decision.</span></div><div><b>Safer by design</b><span>Report listings that look suspicious.</span></div></section>
+<footer><a href="/">ITWORLDKL</a><span>One World. Connected.</span><small>© <span id="year"></span> ITWORLDKL</small></footer>
+</main>
+<dialog id="detail-dialog" class="detail-dialog"><button class="dialog-close" id="detail-close" aria-label="Close">×</button><div id="detail-content"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
