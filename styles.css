@@ -14,3 +14,32 @@
 .r2-product-card .product-meta small { overflow-wrap: anywhere; font-size: 8px; }
 .r2-catalog-note { margin: 8px 0 0; color: #92969a; font-size: 9px; }
 @media (max-width: 650px) { .r2-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+
+/* PDF-backed Jersey catalogue and product ordering */
+.catalog-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.catalog-count{font-size:10px;color:#858d94;font-variant-numeric:tabular-nums}
+.catalog-more,.catalog-order-button{border:0;border-radius:3px;background:#344f65;color:#fff;padding:9px 12px;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.catalog-more[hidden]{display:none}
+.catalog-loading{grid-column:1/-1;margin:0;padding:22px;text-align:center;color:#858d94;font-size:11px}
+.catalog-product-card{background:#fff;border:1px solid #eceeef;border-radius:5px}
+.catalog-image-button{display:block;width:100%;padding:0;border:0;background:#edf0f2;cursor:zoom-in;aspect-ratio:1/1;overflow:hidden}
+.catalog-image-button img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.catalog-image-button:hover img{transform:scale(1.035)}
+.catalog-product-card .product-meta{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.catalog-product-card .product-meta b,.catalog-product-card .product-meta small{display:block}
+.catalog-product-card .product-meta small{margin-top:4px;color:#8a9299}
+.catalog-order-button{padding:7px 9px;white-space:nowrap}
+.product-dialog{width:min(92vw,620px);max-width:620px;max-height:90vh;padding:0;border:0;border-radius:8px;background:#fff;color:#252a2e;box-shadow:0 20px 70px #0005}
+.product-dialog::backdrop{background:#101820b8;backdrop-filter:blur(3px)}
+.product-dialog-panel{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(190px,.9fr);gap:0;max-height:90vh}
+.product-dialog-close{position:absolute;z-index:2;right:10px;top:10px;width:34px;height:34px;border:0;border-radius:50%;background:#ffffffed;color:#222;font-size:24px;cursor:pointer}
+.product-dialog-image{width:100%;height:100%;max-height:72vh;min-height:260px;object-fit:contain;background:#f0f2f3}
+.product-dialog-info{display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:24px}
+.product-dialog-title{margin:8px 0;font-size:22px}
+.product-dialog-price{color:#777;font-size:12px}
+.product-dialog-actions{display:grid;gap:9px}
+.product-dialog-actions a{display:block;padding:12px;border-radius:4px;text-align:center;font-size:11px;font-weight:700;text-decoration:none}
+.product-download{background:#eef1f3;color:#354553}
+.product-whatsapp{background:#344f65;color:#fff}
+@media(max-width:560px){.product-dialog-panel{grid-template-columns:1fr;overflow:auto}.product-dialog-image{max-height:55vh;min-height:180px}.product-dialog-info{padding:16px}.product-dialog-title{font-size:18px}.catalog-controls{align-items:flex-start}}
