@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="ITWORLDKL Social Hub — connect with the community.">
+  <title>Social Hub — ITWORLDKL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#feed">Skip to feed</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="ITWORLDKL home"><span class="brand-mark">IT</span><span class="brand-name">ITWORLD<span>KL</span><small>SOCIAL HUB</small></span></a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a class="nav-link active" href="#feed">Community</a><a class="nav-link" href="#discover">Discover</a><a class="nav-link" href="#groups">Groups</a>
+    </nav>
+    <div class="header-tools">
+      <label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search community" aria-label="Search posts"></label>
+      <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme" title="Toggle theme">☼</button>
+      <a class="avatar avatar-self" href="#profile" aria-label="Your profile">A</a>
+    </div>
+  </div>
+</header>
+<main class="layout">
+  <aside class="left-rail">
+    <section class="rail-card profile-mini" id="profile">
+      <div class="profile-cover"></div><div class="profile-mini-body"><div class="avatar avatar-lg avatar-self">A</div><strong>Welcome to ITWORLDKL</strong><span>@community_member</span><p>Connect with people, ideas and local communities.</p><div class="mini-stats"><span><b>—</b> Posts</span><span><b>—</b> Following</span></div></div>
+    </section>
+    <nav class="rail-card side-nav" aria-label="Community sections">
+      <a class="selected" href="#feed"><span>⌂</span> News Feed</a>
+      <a href="#discover"><span>◈</span> Explore</a>
+      <a href="#groups"><span>◎</span> My Groups</a>
+      <a href="#saved"><span>▣</span> Saved Posts</a>
+      <a href="#events"><span>◷</span> Community Events</a>
+    </nav>
+    <section class="rail-card community-note"><span class="eyebrow">ITWORLDKL COMMUNITY</span><h3>One world.<br>Many voices.</h3><p>A shared space for the ITWORLDKL community.</p><a href="/">Explore ITWORLDKL ↗</a></section>
+  </aside>
+
+  <section class="main-column" id="feed">
+    <div class="page-heading"><div><span class="eyebrow">YOUR COMMUNITY SPACE</span><h1>Social Hub</h1><p>Catch up with people and conversations that matter.</p></div><span class="online-chip"><i></i> Community feed</span></div>
+    <section class="stories-panel panel" aria-label="Community stories">
+      <div class="section-top"><div><h2>Stories</h2><p>Quick updates from the community</p></div><button class="text-button" id="story-add" type="button">＋ Add story</button></div>
+      <div class="stories">
+        <button class="story story-add" type="button" data-story="Your story"><span class="story-ring"><span class="story-avatar add-avatar">＋</span></span><b>Your story</b></button>
+        <button class="story" type="button" data-story="Mya"><span class="story-ring"><img class="story-avatar" src="https://i.pravatar.cc/100?img=47" alt=""></span><b>Mya</b></button>
+        <button class="story" type="button" data-story="Ko Min"><span class="story-ring"><img class="story-avatar" src="https://i.pravatar.cc/100?img=12" alt=""></span><b>Ko Min</b></button>
+        <button class="story" type="button" data-story="Nadia"><span class="story-ring"><img class="story-avatar" src="https://i.pravatar.cc/100?img=44" alt=""></span><b>Nadia</b></button>
+        <button class="story" type="button" data-story="Aung"><span class="story-ring viewed"><img class="story-avatar" src="https://i.pravatar.cc/100?img=13" alt=""></span><b>Aung</b></button>
+        <button class="story" type="button" data-story="Sarah"><span class="story-ring"><img class="story-avatar" src="https://i.pravatar.cc/100?img=49" alt=""></span><b>Sarah</b></button>
+      </div>
+    </section>
+
+    <section class="composer panel">
+      <div class="avatar avatar-md avatar-self">A</div>
+      <button class="composer-prompt" id="composer-open" type="button">Share something with the community…</button>
+      <button class="composer-media" id="photo-open" type="button" aria-label="Add a photo">▧</button>
+    </section>
+    <div class="feed-toolbar">
+      <div><span class="eyebrow">COMMUNITY UPDATES</span><h2>News Feed</h2></div>
+      <div class="feed-tabs" role="group" aria-label="Filter feed">
+        <button class="feed-tab active" data-filter="all" type="button">All</button><button class="feed-tab" data-filter="favorites" type="button">Favorites</button><button class="feed-tab" data-filter="friends" type="button">Friends</button><button class="feed-tab" data-filter="groups" type="button">Groups</button>
+      </div>
+    </div>
+    <div class="posts" id="posts" aria-live="polite">
+      <article class="post-card panel" data-category="friends" data-search="mya community weekend penang food market">
+        <header class="post-head"><img class="avatar" src="https://i.pravatar.cc/100?img=47" alt=""><div class="post-author"><strong>Mya Thiri <span class="verified">✓</span></strong><span>@mya.thiri · 24 min · <span class="post-context">Friends</span></span></div><button class="more-btn" type="button" aria-label="More post options">···</button></header>
+        <p class="post-copy">Weekend community meet-up in Penang was a good reminder that the best connections start with a conversation. Who’s joining the next one?</p>
+        <img class="post-image" src="https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1200&q=85" alt="Friends spending time together outdoors" loading="lazy">
+        <footer class="post-actions"><button class="post-action like-action" type="button" aria-pressed="false">♡ <span>128</span></button><button class="post-action comment-action" type="button">◯ <span>18 comments</span></button><button class="post-action share-action" type="button">↗ <span>Share</span></button><button class="post-action save-action" type="button" aria-pressed="false" aria-label="Save post">▣</button></footer>
+      </article>
+      <article class="post-card panel" data-category="groups" data-search="itworld creators group design ideas">
+        <header class="post-head"><img class="avatar" src="https://i.pravatar.cc/100?img=12" alt=""><div class="post-author"><strong>Min Zaw</strong><span>@minzaw · 1 hr · <span class="post-context">ITWORLD Creators</span></span></div><button class="more-btn" type="button" aria-label="More post options">···</button></header>
+        <p class="post-copy">A small collection of design references for this week. Sharing the process, not just the final result. Feedback is welcome.</p>
+        <div class="design-preview"><div class="design-preview-copy"><span>DESIGN NOTES / 026</span><b>Make ideas<br>visible.</b><small>ITWORLDKL · CREATIVE COMMUNITY</small></div><div class="design-orbit"></div></div>
+        <footer class="post-actions"><button class="post-action like-action" type="button" aria-pressed="false">♡ <span>86</span></button><button class="post-action comment-action" type="button">◯ <span>9 comments</span></button><button class="post-action share-action" type="button">↗ <span>Share</span></button><button class="post-action save-action" type="button" aria-pressed="false" aria-label="Save post">▣</button></footer>
+      </article>
+      <article class="post-card panel" data-category="friends" data-search="nadia travel photography kuala lumpur skyline">
+        <header class="post-head"><img class="avatar" src="https://i.pravatar.cc/100?img=44" alt=""><div class="post-author"><strong>Nadia Rahman</strong><span>@nadia.r · 3 hrs · <span class="post-context">Friends</span></span></div><button class="more-btn" type="button" aria-label="More post options">···</button></header>
+        <p class="post-copy">A different perspective on the city after the rain. Have a good week, everyone.</p>
+        <img class="post-image" src="https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=85" alt="Kuala Lumpur skyline" loading="lazy">
+        <footer class="post-actions"><button class="post-action like-action" type="button" aria-pressed="false">♡ <span>204</span></button><button class="post-action comment-action" type="button">◯ <span>26 comments</span></button><button class="post-action share-action" type="button">↗ <span>Share</span></button><button class="post-action save-action" type="button" aria-pressed="false" aria-label="Save post">▣</button></footer>
+      </article>
+    </div>
+    <p class="demo-note" id="feed-status">Sample UI content — connect the Social API to load real community posts.</p>
+  </section>
+
+  <aside class="right-rail">
+    <section class="panel side-panel" id="discover"><div class="section-top"><div><h2>Discover people</h2><p>People you may know</p></div><a class="subtle-link" href="#discover">See all</a></div>
+      <div class="suggestion"><img class="avatar" src="https://i.pravatar.cc/100?img=5" alt=""><div><strong>Sarah Lee</strong><span>3 mutual connections</span></div><button class="follow-btn" type="button">Follow</button></div>
+      <div class="suggestion"><img class="avatar" src="https://i.pravatar.cc/100?img=33" alt=""><div><strong>Htet Naing</strong><span>2 mutual connections</span></div><button class="follow-btn" type="button">Follow</button></div>
+      <div class="suggestion"><img class="avatar" src="https://i.pravatar.cc/100?img=21" alt=""><div><strong>Amira K.</strong><span>New to ITWORLDKL</span></div><button class="follow-btn" type="button">Follow</button></div>
+    </section>
+    <section class="panel side-panel" id="groups"><div class="section-top"><div><h2>Popular groups</h2><p>Find your community</p></div><a class="subtle-link" href="#groups">Browse</a></div>
+      <a class="group-row" href="#groups"><span class="group-icon blue">✦</span><span><strong>ITWORLD Creators</strong><small>Design · Technology</small></span><b>↗</b></a>
+      <a class="group-row" href="#groups"><span class="group-icon amber">◎</span><span><strong>Jersey Fans Club</strong><small>Sports · 1.8k members</small></span><b>↗</b></a>
+      <a class="group-row" href="#groups"><span class="group-icon green">⌖</span><span><strong>Malaysia & Myanmar</strong><small>Community · 940 members</small></span><b>↗</b></a>
+    </section>
+    <section class="panel side-panel" id="events"><div class="section-top"><div><h2>Community pulse</h2><p>What’s happening</p></div><span class="pulse-dot"></span></div>
+      <div class="pulse-stat"><b>Community conversations</b><span>Discover posts and group discussions.</span></div>
+      <div class="pulse-stat"><b>Share your perspective</b><span>Photos, updates and useful ideas.</span></div>
+    </section>
+    <section class="panel side-panel saved-panel" id="saved"><div class="section-top"><div><h2>Saved posts</h2><p>Your reading list</p></div></div><p id="saved-empty">Posts you save will appear here.</p><div id="saved-list"></div></section>
+  </aside>
+</main>
+<footer class="site-footer"><a href="/">ITWORLDKL</a><span>One World. Connected.</span><a href="/">Back to main site ↗</a></footer>
+
+<dialog class="composer-dialog" id="composer-dialog">
+  <form method="dialog" class="dialog-shell" id="post-form">
+    <div class="dialog-head"><div><span class="eyebrow">COMMUNITY POST</span><h2>Create a post</h2></div><button class="close-btn" value="cancel" aria-label="Close">×</button></div>
+    <label class="sr-only" for="post-text">Post content</label><textarea id="post-text" maxlength="500" placeholder="What would you like to share?" required></textarea>
+    <div class="dialog-foot"><span>Keep it constructive and respectful.</span><button class="primary-btn" id="publish-post" value="default">Publish post</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
