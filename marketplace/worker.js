@@ -13,10 +13,9 @@ async function sessionUser(request, env) {
   if (!env.AUTH || typeof env.AUTH.fetch !== "function") return null;
   const cookie = request.headers.get("Cookie");
   if (!cookie) return null;
-  const response = await env.AUTH.fetch("https://auth.internal/internal/verify", {
-    method: "POST",
-    headers: { "content-type": "application/json", "cookie": cookie, "accept": "application/json" },
-    body: JSON.stringify({ audience: "marketplace" })
+  const response = await env.AUTH.fetch("https://auth.internal/user/me", {
+    method: "GET",
+    headers: { "cookie": cookie, "accept": "application/json" }
   });
   if (!response.ok) return null;
   const result = await response.json().catch(() => null);
