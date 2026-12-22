@@ -43,3 +43,10 @@
 .product-download{background:#eef1f3;color:#354553}
 .product-whatsapp{background:#344f65;color:#fff}
 @media(max-width:560px){.product-dialog-panel{grid-template-columns:1fr;overflow:auto}.product-dialog-image{max-height:55vh;min-height:180px}.product-dialog-info{padding:16px}.product-dialog-title{font-size:18px}.catalog-controls{align-items:flex-start}}
+
+/* Featured YouTube Shorts */
+.shorts-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+.shorts-card{position:relative;min-width:0;aspect-ratio:9/16;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:#111}
+.shorts-card iframe{display:block;width:100%;height:100%;border:0}
+.shorts-open{position:absolute;top:8px;left:8px;z-index:2;padding:5px 8px;border-radius:3px;background:#e62117;color:#fff;font-size:9px;font-weight:700}
+@media(max-width:650px){.shorts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
