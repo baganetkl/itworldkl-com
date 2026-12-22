@@ -217,7 +217,7 @@ export default {
       }
       if(request.method==="POST"&&route==="/reports")return await reportListing(request,env,user);
       if(request.method==="GET"&&route==="/admin/listings/pending")return await adminQueue(env,user);
-      const moderationMatch=route.match(/^\\/admin\\/listings\\/([a-f0-9-]{36})\\/moderate$/i);
+      const moderationMatch=route.match(/^\/admin\/listings\/([a-f0-9-]{36})\/moderate$/i);
       if(request.method==="POST"&&moderationMatch)return await moderateListing(request,env,user,moderationMatch[1]);
       if(request.method==="GET"&&route==="/conversations")return await conversations(env,user);
       const conversationMatch=route.match(/^\/conversations\/([a-f0-9-]{36})\/messages$/i);
