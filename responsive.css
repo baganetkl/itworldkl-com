@@ -61,3 +61,53 @@ button { touch-action: manipulation; }
 .live-pill.is-ready i { background: #50ad79; }
 @keyframes live-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .live-pill.is-live i { animation: none; } }
+
+
+/* Mobile-first layout correction: stack the page before the desktop grid becomes cramped. */
+@media (max-width: 820px) {
+  .topbar-inner { gap: 12px; }
+  .page-grid { display: flex; flex-direction: column; gap: 18px; }
+  .primary-column, .sidebar { width: 100%; min-width: 0; }
+  .sidebar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .shoutbox, .side-promo { grid-column: auto; }
+  .hero { min-height: 220px; }
+}
+@media (max-width: 650px) {
+  .page-shell { padding-inline: 14px; }
+  .topbar-inner { padding-inline: 13px; }
+  .hero { min-height: 205px; padding: 22px 18px; }
+  .hero-copy { max-width: min(100%, 390px); }
+  .hero h1 { font-size: clamp(23px, 6vw, 28px); }
+  .hero-art { width: 30%; right: -18px; opacity: .35; }
+  .service-grid, .product-grid, .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .service-image { height: clamp(100px, 28vw, 145px); }
+  .section-heading { gap: 8px; }
+  .section-heading h2 { font-size: 17px; }
+  .section-note { font-size: 9px; }
+  .footer { align-items: flex-start; }
+  .footer > div { margin-left: 0; width: 100%; }
+}
+@media (max-width: 390px) {
+  .page-shell { padding-inline: 11px; }
+  .welcome-strip { letter-spacing: .7px; }
+  .hero { padding: 20px 15px; }
+  .hero-art { display: none; }
+  .service-grid, .product-grid, .video-grid { gap: 8px; }
+  .service-info { padding: 8px; }
+  .service-info h3 { font-size: 11px; }
+}
+
+/* Honest empty states replace sample/demo cards until real service feeds are connected. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px;
+  border: 1px dashed #d7dce0;
+  border-radius: 5px;
+  background: #fafbfc;
+  color: #555e65;
+}
+.empty-state b { font-size: 11px; color: #354553; }
+.empty-state span { font-size: 10px; color: #858d94; }
+.empty-state a { align-self: flex-start; margin-top: 4px; color: #47769d; font-size: 10px; font-weight: 700; }
