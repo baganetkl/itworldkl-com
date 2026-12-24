@@ -47,7 +47,7 @@
             </button>
         </nav>
         <div class="p-4 border-t border-slate-800 space-y-2">
-            <div class="text-xs text-slate-400 px-2" id="auth-status-badge">Role: Super Admin (Demo Guard)</div>
+            <div class="text-xs text-slate-400 px-2" id="auth-status-badge">Role: Verifying session…</div>
             <button onclick="handleAdminLogout()" class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white py-2 rounded transition text-sm font-medium">
                 <i class="fa-solid fa-power-off"></i> <span data-i18n="logout">Logout</span>
             </button>
@@ -70,8 +70,8 @@
                     EN | မြန်မာ
                 </button>
                 <div class="text-right hidden sm:block">
-                    <p class="text-sm font-medium text-slate-900">Super Admin</p>
-                    <p class="text-xs text-slate-500">admin@itworldkl.com</p>
+                    <p class="text-sm font-medium text-slate-900" id="admin-user-name">Administrator</p>
+                    <p class="text-xs text-slate-500" id="admin-user-email">Sign in to continue</p>
                 </div>
                 <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" alt="Admin avatar" class="w-9 h-9 rounded-full bg-slate-200 border border-slate-300">
             </div>
@@ -83,7 +83,7 @@
             <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-4 py-3 text-sm flex items-start gap-3">
                 <i class="fa-solid fa-shield-halved mt-0.5 text-amber-600"></i>
                 <p data-i18n="security_note">
-                    Production Note: Connect all actions below to server-verified <code>/api/admin/*</code> endpoints with RBAC before deploying.
+                    Admin actions are protected by the central authentication service and server-side role checks.
                 </p>
             </div>
 
@@ -94,7 +94,7 @@
                         <div class="flex justify-between items-start">
                             <div>
                                 <p class="text-sm text-slate-500 font-medium" data-i18n="stat_total_users">Total Users</p>
-                                <h3 class="text-3xl font-bold text-slate-800 mt-2" id="stat-total-users">4</h3>
+                                <h3 class="text-3xl font-bold text-slate-800 mt-2" id="stat-total-users">0</h3>
                             </div>
                             <div class="p-3 bg-blue-50 rounded-lg text-blue-600"><i class="fa-solid fa-users text-xl"></i></div>
                         </div>
@@ -104,7 +104,7 @@
                         <div class="flex justify-between items-start">
                             <div>
                                 <p class="text-sm text-slate-500 font-medium" data-i18n="stat_active_users">Active Accounts</p>
-                                <h3 class="text-3xl font-bold text-slate-800 mt-2" id="stat-active-users">3</h3>
+                                <h3 class="text-3xl font-bold text-slate-800 mt-2" id="stat-active-users">0</h3>
                             </div>
                             <div class="p-3 bg-green-50 rounded-lg text-green-600"><i class="fa-solid fa-bolt text-xl"></i></div>
                         </div>
@@ -344,7 +344,7 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
                 nav_database: "Database Schema",
                 nav_settings: "System Settings",
                 logout: "Logout",
-                security_note: "Production Note: Connect all actions below to server-verified /api/admin/* endpoints with RBAC before deploying.",
+                security_note: "Admin actions are protected by the central authentication service and server-side role checks.",
                 stat_total_users: "Total Users",
                 stat_active_users: "Active Accounts",
                 stat_system: "System Status",
@@ -432,7 +432,10 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
 
         async function loadUsers() {
             try {
-                await adminApi('/user/admin/me');
+                const session = await adminApi('/user/admin/me');
+                document.getElementById('auth-status-badge').textContent = 'Role: Administrator';
+                document.getElementById('admin-user-name').textContent = session.user?.full_name || 'Administrator';
+                document.getElementById('admin-user-email').textContent = session.user?.email || '';
                 const data = await adminApi('/user/admin/users');
                 users = (data.users || []).map(u => ({
                     ...u,
