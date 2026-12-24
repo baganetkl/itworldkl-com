@@ -211,3 +211,12 @@ The Cloudflare-side resources are already configured. The only remaining infrast
 ### Current deployment boundary
 
 The MediaMTX and cloudflared Docker deployment bundle is committed. The managed Cloudflare Tunnel, ingress rule, proxied DNS record and Worker playback variables are configured. The VPS containers have not been started because this session has no SSH execution channel to the Alibaba VPS. Actual live playback remains pending VPS activation and the first real broadcast. No publisher password, tunnel token or API token is stored in the repository.
+
+## Marketplace Service — implementation branch
+
+A separate Marketplace service is being implemented under `/marketplace/` on the `feature/marketplace-mvp` branch. It includes a responsive listing browser, seller draft workflow, buyer/seller messaging, saved listings, reporting and a moderator approval queue. The API runs at the same-origin path `/api/marketplace` and reuses the central `/user` session through a private Worker service binding.
+
+A dedicated APAC D1 database, `itworldkl-marketplace`, has been provisioned and initialized with eight tables and eight bilingual categories. The API Worker is deployed with its D1 and central-auth bindings. Public category/listing endpoints and unauthenticated access rejection have been browser-verified.
+
+**Deployment boundary:** the new Marketplace UI is not merged into `main`; the current production `/marketplace/` page remains unchanged until the feature branch is reviewed and deployed. Image uploads, payment/checkout, seller reviews, and delivery workflows are not part of this MVP. New listings require moderation approval before public visibility.
+

@@ -1,73 +1,72 @@
-# Marketplace API Contract
+# Marketplace API
 
-Base path: `/api/marketplace`
+Base path: `/api/marketplace` (same-origin on `itworldkl.com`). All prices are integer minor units: MYR/SGD/USD use 2 decimal places; MMK uses whole units. IDs are opaque UUID strings.
 
-All responses are JSON. IDs are opaque strings. Timestamps are UTC ISO-8601. Prices are integer minor units (for example, sen for MYR); never use floating-point money values.
+## Implemented endpoints
 
-## Public endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/categories` | Active category tree |
-| GET | `/listings` | Browse active listings |
-| GET | `/listings/:id` | Listing detail and public seller summary |
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/categories` | Public | Active category list |
+| GET | `/listings` | Public | Search, filter, sort and paginate approved listings |
+| GET | `/listings/:id` | Public | Listing detail |
+| POST | `/listings` | Signed-in | Create a draft |
+| PATCH | `/listings/:id` | Owner | Edit own draft/active/paused listing |
+| POST | `/listings/:id/publish` | Owner | Submit draft for moderation |
+| POST | `/listings/:id/pause` | Owner | Pause active listing |
+| POST | `/listings/:id/mark-sold` | Owner | Mark active/paused listing sold |
+| DELETE | `/listings/:id` | Owner | Soft-remove own listing |
+| GET | `/me/listings` | Signed-in | Own listings |
+| GET | `/me/saved` | Signed-in | Saved active listings |
+| PUT/DELETE | `/listings/:id/save` | Signed-in | Save/unsave |
+| POST | `/listings/:id/conversations` | Signed-in | Start or retrieve buyer/seller conversation |
+| GET | `/conversations` | Participant | List own conversations |
+| GET/POST | `/conversations/:id/messages` | Participant | Read/send messages |
+| POST | `/reports` | Signed-in | Report listing or account |
+| GET | `/admin/listings/pending` | Moderator | Moderation queue |
+| POST | `/admin/listings/:id/moderate` | Moderator | Approve or reject a pending listing |
 
 Browse query parameters: `q`, `category`, `location`, `currency`, `minPrice`, `maxPrice`, `condition`, `sort` (`newest`, `price_asc`, `price_desc`), `cursor`, `limit` (maximum 40).
 
-## Authenticated endpoints
+## Authentication integration — required before account features go live
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/listings` | Create a draft listing |
-| PATCH | `/listings/:id` | Edit an owned draft/active listing |
-| POST | `/listings/:id/publish` | Submit listing for moderation |
-| POST | `/listings/:id/pause` | Pause an owned listing |
-| POST | `/listings/:id/mark-sold` | Mark an owned listing sold |
-| DELETE | `/listings/:id` | Soft-delete an owned listing |
-| POST | `/uploads/authorize` | Authorize a constrained R2 image upload |
-| POST | `/listings/:id/images` | Attach validated uploaded images |
-| DELETE | `/listings/:id/images/:imageId` | Remove an owned listing image |
-| GET | `/me/listings` | Current user's listings |
-| GET | `/me/saved` | Current user's saved listings |
-| PUT | `/listings/:id/save` | Save a listing |
-| DELETE | `/listings/:id/save` | Unsave a listing |
-| POST | `/listings/:id/conversations` | Start or return buyer/seller conversation |
-| GET | `/conversations` | Current user's conversations |
-| GET | `/conversations/:id/messages` | Read messages in an owned conversation |
-| POST | `/conversations/:id/messages` | Send a message in an owned conversation |
-| POST | `/reports` | Report a listing or user |
-| POST | `/reviews` | Submit an eligible seller review |
+The API deliberately fails closed. It requires a private Cloudflare Worker service binding named `AUTH` that calls the existing central ITWORLDKL authentication Worker at `GET https://auth.internal/user/me`, forwarding the incoming HttpOnly `itw_session` cookie. The existing verifier returns:
 
-## Authentication and authorization
+```json
+{
+  "authenticated": true,
+  "user": {
+    "id": "stable-central-user-id",
+    "email": "member@example.com",
+    "display_name": "Member",
+    "role": "user"
+  }
+}
+```
 
-- Require a verified ITWORLDKL session for every authenticated endpoint.
-- Resolve the acting user from the session; ignore client-supplied owner, buyer, seller, reviewer and moderator IDs.
-- Enforce listing ownership on every mutation.
-- A conversation is accessible only to its buyer and seller.
-- A review requires a server-verified completed transaction in a future transaction subsystem. Until that subsystem exists, keep review creation disabled.
-- Moderation endpoints must require a dedicated admin role and must not be exposed as public routes.
+The central authentication service validates the session token hash, expiry and active account status server-side. The Marketplace never accepts a user ID or role from request JSON. Moderator roles are `moderator` or `admin`. The private service binding is configured on the deployed Marketplace Worker.
 
-## Listing validation
+## Data and validation rules
 
-- Title: 3–120 characters.
-- Description: 10–10,000 characters.
-- Price: non-negative integer minor units.
-- Supported initial currencies: MYR, MMK, SGD, USD.
-- Condition: `new`, `like_new`, `good`, `fair`, `parts`.
-- Listing images: enforce an allowlist of raster formats, inspect actual file signatures, set a strict byte and pixel limit, and generate safe thumbnails.
-- Public browse and detail endpoints return only `active` listings with `deleted_at IS NULL`.
+- Public queries expose only active listings with `deleted_at IS NULL`.
+- Listing title: 3–120 characters; description: 10–10,000; location: up to 120.
+- Price is a non-negative safe integer in minor units.
+- Currency allowlist: MYR, MMK, SGD, USD. Condition allowlist: new, like_new, good, fair, parts.
+- Ownership is enforced in SQL on every mutation.
+- Conversations are visible only to their buyer and seller.
+- New listings enter `pending` through the publish action and are not public until approved.
+- Message body: 1–3,000 characters. Reports are constrained to the schema's reason allowlist.
 
-## Standard errors
+## Not yet implemented
 
-- `400` invalid input
-- `401` missing/invalid session
-- `403` ownership or role check failed
-- `404` resource not found or not visible to caller
-- `409` state conflict
-- `413` upload too large
-- `429` rate limit exceeded
-- `500` unexpected server error
+- R2 upload authorization, image processing and attachment endpoints. Current seller UI is intentionally text-only.
+- Seller review creation; the schema exists, but reviews must remain disabled until a server-verified completed transaction exists.
+- Rate limiting and abuse controls at the edge; configure Cloudflare rate-limit rules before public launch.
+- Automated transactional notifications.
 
-## Not in initial release
+## Deployment bindings
 
-Integrated payments, escrow, shipping labels, delivery tracking, auctions, and cross-border tax calculation. Keep buyer/seller contact and listing discovery as the first release boundary.
+- D1 binding: `DB` → `itworldkl-marketplace`
+- Optional public media base URL: `MEDIA_BASE_URL`
+- Private service binding: `AUTH` → central ITWORLDKL session verifier (must be identified and configured; do not guess the service name).
+
+Do not bind this service to the existing rates/news/Shoutbox database. Marketplace uses its own D1 database.

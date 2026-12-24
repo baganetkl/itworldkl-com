@@ -1,0 +1,16 @@
+name = "itworldkl-marketplace-api"
+main = "worker.js"
+compatibility_date = "2026-12-22"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "itworldkl-marketplace"
+database_id = "ef7a173c-81a4-4dc0-afad-9c13dc81f449"
+
+[[services]]
+binding = "AUTH"
+service = "itworldkl-auth"
+environment = "production"
+
+[vars]
+MEDIA_BASE_URL = "https://cdn.itworldkl.com/marketplace"
