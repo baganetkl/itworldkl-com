@@ -221,7 +221,7 @@
                         <div>
                             <label for="reg-password" class="block text-sm font-medium text-gray-700">Password</label>
                             <div class="relative mt-1">
-                                <input type="password" id="reg-password" required minlength="8" class="block w-full px-3 py-2 pr-10 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm" placeholder="At least 8 characters">
+                                <input type="password" id="reg-password" required minlength="12" class="block w-full px-3 py-2 pr-10 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm" placeholder="At least 12 characters">
                                 <button type="button" onclick="togglePassword('reg-password', this)" class="absolute inset-y-0 right-0 px-3 text-gray-400 hover:text-gray-600" aria-label="Toggle password visibility">
                                     <i class="fa-regular fa-eye"></i>
                                 </button>
@@ -277,7 +277,7 @@
 
     <script>
         // API Base URL (replace with live Worker endpoint)
-        const API_BASE = '/api/auth';
+        const API_BASE = '/user';
         let currentUser = null;
         let lang = 'en';
 
@@ -344,29 +344,61 @@
             }
         });
 
+        async function readAuthResponse(response) {
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.toLowerCase().includes('application/json')) {
+                throw new Error(`Authentication service returned a non-JSON response (HTTP ${response.status}). Check the /user Worker route.`);
+            }
+            let data;
+            try {
+                data = await response.json();
+            } catch (_) {
+                throw new Error('Authentication service returned invalid JSON.');
+            }
+            if (!response.ok) {
+                throw new Error(data.error || `Authentication request failed (HTTP ${response.status}).`);
+            }
+            return data;
+        }
+
+        async function authRequest(action, options = {}) {
+            const response = await fetch(`${API_BASE}/${action}`, {
+                ...options,
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(options.headers || {})
+                }
+            });
+            return readAuthResponse(response);
+        }
+
         async function handleLogin(e) {
             e.preventDefault();
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
             const errEl = document.getElementById('login-error');
+            const submit = document.getElementById('login-submit');
             errEl.classList.add('hidden');
+            submit.disabled = true;
 
             try {
-                const res = await fetch(`${API_BASE}/login`, {
+                const data = await authRequest('login', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
                     body: JSON.stringify({ email, password })
                 });
-                if (!res.ok) throw new Error('Invalid email or password');
-                const data = await res.json();
-                currentUser = data.user || { name: email.split('@')[0], email };
+                currentUser = {
+                    name: data.user?.display_name || email.split('@')[0],
+                    email: data.user?.email || email
+                };
                 updateUI();
                 closeModal();
-                showToast("Successfully logged in!");
+                showToast('Successfully logged in!');
             } catch (err) {
-                errEl.textContent = "Backend API (/api/auth/login) is not connected yet. Wire up your Worker endpoint to enable real sign-in.";
+                errEl.textContent = err.message || 'Unable to sign in. Please try again.';
                 errEl.classList.remove('hidden');
+            } finally {
+                submit.disabled = false;
             }
         }
 
@@ -376,41 +408,64 @@
             const email = document.getElementById('reg-email').value.trim();
             const password = document.getElementById('reg-password').value;
             const errEl = document.getElementById('reg-error');
+            const submit = document.getElementById('reg-submit');
             errEl.classList.add('hidden');
+            submit.disabled = true;
 
             try {
-                const res = await fetch(`${API_BASE}/register`, {
+                const data = await authRequest('register', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ name, email, password })
+                    body: JSON.stringify({ display_name: name, email, password })
                 });
-                if (!res.ok) throw new Error('Registration failed');
-                const data = await res.json();
-                currentUser = data.user || { name, email };
+                currentUser = {
+                    name: data.user?.display_name || name,
+                    email: data.user?.email || email
+                };
                 updateUI();
                 closeModal();
-                showToast("Account created successfully!");
+                showToast('Account created successfully!');
             } catch (err) {
-                errEl.textContent = "Backend API (/api/auth/register) is not connected yet. Wire up your Worker endpoint to create real accounts.";
+                errEl.textContent = err.message || 'Unable to create your account. Please try again.';
                 errEl.classList.remove('hidden');
+            } finally {
+                submit.disabled = false;
             }
         }
 
         function handleForgot(e) {
             e.preventDefault();
-            showToast("If an account exists, a reset link will be sent.");
-            setTimeout(() => switchView('login'), 1500);
+            showToast('Password reset is not enabled yet. Please contact support.');
+            setTimeout(() => switchView('login'), 1800);
         }
 
         async function logout() {
             try {
-                await fetch(`${API_BASE}/logout`, { method: 'POST', credentials: 'include' });
-            } catch (_) {}
+                await authRequest('logout', { method: 'POST' });
+            } catch (err) {
+                showToast(err.message || 'Unable to sign out. Please retry.');
+                return;
+            }
             currentUser = null;
             updateUI();
             document.getElementById('user-dropdown').classList.add('hidden');
-            showToast("Signed out successfully");
+            showToast('Signed out successfully');
+        }
+
+        async function restoreSession() {
+            try {
+                const response = await fetch(`${API_BASE}/me`, { credentials: 'include' });
+                if (response.status === 401) {
+                    currentUser = null;
+                } else {
+                    const data = await readAuthResponse(response);
+                    currentUser = data.authenticated && data.user
+                        ? { name: data.user.display_name, email: data.user.email }
+                        : null;
+                }
+            } catch (_) {
+                currentUser = null;
+            }
+            updateUI();
         }
 
         function updateUI() {
@@ -435,7 +490,7 @@
             setTimeout(() => toastEl.classList.add('translate-y-20', 'opacity-0'), 3000);
         }
 
-        updateUI();
+        restoreSession();
     </script>
 </body>
 </html>
