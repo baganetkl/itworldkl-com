@@ -334,12 +334,8 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
     <script>
         let lang = 'en';
         let maintenanceEnabled = false;
-        let users = [
-            { id: 101, name: "Alex Developer", email: "alex@itworldkl.com", role: "Admin", status: "Active", date: "2026-12-20" },
-            { id: 102, name: "Sarah Manager", email: "sarah@company.com", role: "Editor", status: "Active", date: "2026-12-22" },
-            { id: 103, name: "John Doe", email: "john@gmail.com", role: "User", status: "Inactive", date: "2026-12-24" },
-            { id: 104, name: "Emily Chen", email: "emily@tech.net", role: "User", status: "Active", date: "2026-12-25" },
-        ];
+        let users = [];
+
 
         const i18n = {
             en: {
@@ -419,6 +415,43 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
             document.getElementById('stat-active-users').textContent = users.filter(u => u.status === 'Active').length;
         }
 
+        async function adminApi(path, options = {}) {
+            const response = await fetch(path, {
+                ...options,
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+            });
+            const type = response.headers.get('content-type') || '';
+            if (!type.toLowerCase().includes('application/json')) {
+                throw new Error('Admin API returned non-JSON (HTTP ' + response.status + ').');
+            }
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || ('Admin API failed (HTTP ' + response.status + ').'));
+            return data;
+        }
+
+        async function loadUsers() {
+            try {
+                await adminApi('/user/admin/me');
+                const data = await adminApi('/user/admin/users');
+                users = (data.users || []).map(u => ({
+                    ...u,
+                    name: u.full_name || u.name || '',
+                    role: (u.role || 'user').charAt(0).toUpperCase() + (u.role || 'user').slice(1),
+                    status: u.is_active ? 'Active' : 'Inactive',
+                    date: u.created_at ? u.created_at.slice(0, 10) : ''
+                }));
+                renderTables();
+            } catch (error) {
+                showToast(error.message || 'Unable to load users');
+                if (/HTTP 401/.test(error.message)) location.href = '/user/login?next=%2Fadmin%2F';
+                if (/HTTP 403/.test(error.message)) {
+                    document.getElementById('auth-status-badge').textContent = 'Role: Administrator access required';
+                    document.getElementById('all-users-table').innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-amber-700">This account does not have administrator access.</td></tr>';
+                }
+            }
+        }
+
         function renderTables(filteredUsers = users) {
             updateStats();
             const recentTable = document.getElementById('recent-users-table');
@@ -484,31 +517,42 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
             document.getElementById('user-modal').classList.add('hidden');
         }
 
-        function saveUser(e) {
+        async function saveUser(e) {
             e.preventDefault();
             const idVal = document.getElementById('edit-user-id').value;
-            const name = document.getElementById('edit-user-name').value.trim();
-            const email = document.getElementById('edit-user-email').value.trim();
-            const role = document.getElementById('edit-user-role').value;
-            const status = document.getElementById('edit-user-status').value;
-
-            if (idVal) {
-                const idx = users.findIndex(u => u.id === Number(idVal));
-                if (idx !== -1) users[idx] = { ...users[idx], name, email, role, status };
-                showToast("User updated successfully");
-            } else {
-                const nextId = users.length ? Math.max(...users.map(u => u.id)) + 1 : 101;
-                users.push({ id: nextId, name, email, role, status, date: new Date().toISOString().slice(0, 10) });
-                showToast("User added successfully");
+            if (!idVal) {
+                showToast('Create the account through the Account page first.');
+                closeUserModal();
+                return;
             }
-            closeUserModal();
-            filterUsers();
+            const full_name = document.getElementById('edit-user-name').value.trim();
+            const role = document.getElementById('edit-user-role').value.toLowerCase();
+            const is_active = document.getElementById('edit-user-status').value === 'Active';
+            try {
+                await adminApi('/user/admin/users/' + encodeURIComponent(idVal), {
+                    method: 'PATCH',
+                    body: JSON.stringify({ full_name, role, is_active })
+                });
+                closeUserModal();
+                await loadUsers();
+                showToast('User updated successfully');
+            } catch (error) {
+                showToast(error.message || 'Unable to update user');
+            }
         }
 
-        function deleteUser(userId) {
-            users = users.filter(u => u.id !== userId);
-            filterUsers();
-            showToast("User removed");
+        async function deleteUser(userId) {
+            if (!confirm('Disable this account? Existing sessions will be revoked.')) return;
+            try {
+                await adminApi('/user/admin/users/' + encodeURIComponent(userId), {
+                    method: 'PATCH',
+                    body: JSON.stringify({ is_active: false })
+                });
+                await loadUsers();
+                showToast('Account disabled');
+            } catch (error) {
+                showToast(error.message || 'Unable to disable account');
+            }
         }
 
         function toggleMaintenance() {
@@ -531,8 +575,11 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
             showToast(`Settings saved for ${siteName}`);
         }
 
-        function handleAdminLogout() {
-            showToast("Session cleared (Demo)");
+        async function handleAdminLogout() {
+            try {
+                await adminApi('/user/logout', { method: 'POST', body: '{}' });
+            } catch (_) {}
+            location.href = '/user/login';
         }
 
         function copySQL() {
@@ -551,7 +598,7 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
             setTimeout(() => toastEl.classList.add('translate-y-20', 'opacity-0'), 2500);
         }
 
-        document.addEventListener('DOMContentLoaded', () => renderTables());
+        document.addEventListener('DOMContentLoaded', () => loadUsers());
     </script>
 </body>
 </html>
