@@ -277,7 +277,7 @@
 
     <script>
         // API Base URL (replace with live Worker endpoint)
-        const API_BASE = '/user';
+        const API_BASE = '/account/api';
         let currentUser = null;
         let lang = 'en';
 
@@ -347,7 +347,7 @@
         async function readAuthResponse(response) {
             const contentType = response.headers.get('content-type') || '';
             if (!contentType.toLowerCase().includes('application/json')) {
-                throw new Error(`Authentication service returned a non-JSON response (HTTP ${response.status}). Check the /user Worker route.`);
+                throw new Error(`Authentication service returned a non-JSON response (HTTP ${response.status}). Check the /account/api Worker route.`);
             }
             let data;
             try {
