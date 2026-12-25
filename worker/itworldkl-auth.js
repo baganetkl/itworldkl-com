@@ -66,24 +66,6 @@ function sessionCookie(token) {
 function originAllowed(request) {
   return ALLOWED_ORIGINS.has(request.headers.get("Origin") || "");
 }
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
-  })[char]);
-}
-function authPage(register) {
-  const title = register ? "Create your account" : "Welcome back";
-  const fields = register
-    ? '<label>Full name</label><input name="full_name" minlength="2" maxlength="80" required><label>Email</label><input name="email" type="email" maxlength="254" required><label>Password (12+ characters)</label><input id="pw" name="password" type="password" minlength="12" maxlength="128" required><label>Confirm password</label><input id="confirm" type="password" minlength="12" maxlength="128" required>'
-    : '<label>Email</label><input name="email" type="email" maxlength="254" required><label>Password</label><input name="password" type="password" maxlength="128" required>';
-  const endpoint = register ? "/user/register" : "/user/login";
-  const switcher = register ? '<a href="/user/login">Sign in</a>' : '<a href="/user/register">Create account</a>';
-  let script = 'const f=document.querySelector("form"),n=document.querySelector(".notice");f.addEventListener("submit",async e=>{e.preventDefault();';
-  if (register) script += 'if(document.querySelector("#pw").value!==document.querySelector("#confirm").value){n.textContent="Passwords do not match";n.classList.add("show");return;}';
-  script += 'try{const d=Object.fromEntries(new FormData(f));delete d.confirm;const r=await fetch("' + endpoint + '",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(d)});const x=await r.json();if(!r.ok)throw Error(x.error||"Request failed");location.href="/profile/";}catch(x){n.textContent=x.message;n.classList.add("show");}});';
-  const body = '<main class="card"><div class="brand">ITWORLDKL · ONE ACCOUNT</div><h1>' + title + '</h1><p class="muted">One account for services across itworldkl.com.</p><form>' + fields + '<button>' + (register ? "Create account" : "Sign in") + '</button></form><div class="notice" role="alert"></div><div class="links">' + switcher + '<a href="/">Main site</a></div></main><script>' + script + '</script>';
-  return html(title, body);
-}
 async function getUser(request, env) {
   const token = getCookie(request);
   if (token.length < 32 || token.length > 100) return null;
@@ -175,17 +157,17 @@ async function adminRequest(request, env, url) {
   const auth = await requireAdmin(request, env);
   if (auth.error) return auth.error;
   const path = url.pathname.replace(/\/+$/, "");
-  if (request.method === "GET" && path === "/user/admin/me") {
+  if (request.method === "GET" && path === "/account/api/admin/me") {
     return json({ authenticated: true, admin: true, user: { id: auth.user.id, email: auth.user.email, full_name: auth.user.full_name } });
   }
-  if (request.method === "GET" && path === "/user/admin/users") {
+  if (request.method === "GET" && path === "/account/api/admin/users") {
     const result = await env.DB.prepare(
       "SELECT u.id,u.uuid,u.email,u.full_name,u.is_active,u.email_verified,u.created_at,u.last_login_at,COALESCE(a.role,'user') AS role " +
       "FROM users u LEFT JOIN user_platform_access a ON a.user_id=u.id AND a.platform_key='admin' ORDER BY u.created_at DESC LIMIT 500"
     ).all();
     return json({ users: (result.results || []).map(u => ({ ...u, name: u.full_name, status: Number(u.is_active) === 1 ? "Active" : "Inactive", date: u.created_at?.slice(0, 10) || "" })) });
   }
-  const match = path.match(/^\/user\/admin\/users\/(\d+)$/);
+  const match = path.match(/^\/account\/api\/admin\/users\/(\d+)$/);
   if (request.method === "PATCH" && match) {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
@@ -216,11 +198,6 @@ async function adminRequest(request, env, url) {
   }
   return json({ error: "Not found" }, 404);
 }
-async function profilePage(user, env) {
-  const access = await env.DB.prepare("SELECT role FROM user_platform_access WHERE user_id=? AND platform_key='admin' LIMIT 1").bind(user.id).first();
-  const body = '<main class="card"><div class="brand">ITWORLDKL · YOUR ACCOUNT</div><h1>Welcome, ' + escapeHtml(user.full_name) + '</h1><p class="muted">Your central ITWORLDKL profile.</p><div class="row"><span>Full name</span><b>' + escapeHtml(user.full_name) + '</b></div><div class="row"><span>Email</span><b>' + escapeHtml(user.email) + '</b></div><div class="row"><span>Member since</span><b>' + escapeHtml(user.created_at.slice(0, 10)) + '</b></div>' + (access?.role === "admin" ? '<a class="btn" href="/admin/">Admin dashboard</a>' : '') + '<a class="btn" href="/">Main site</a><form id="out"><button>Log out</button></form></main><script>document.querySelector("#out").addEventListener("submit",async e=>{e.preventDefault();const r=await fetch("/user/logout",{method:"POST",credentials:"same-origin"});if(r.ok)location.href="/user/login";});</script>';
-  return html("Profile", body);
-}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -229,24 +206,15 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "https://itworldkl.com", "access-control-allow-methods": "GET, POST, PATCH, OPTIONS", "access-control-allow-headers": "Content-Type", "vary": "Origin" } });
     if (request.method === "GET" && path === "/health") return json({ status: "ok", service: "itworldkl-auth", database: "central-identity" });
     try {
-      if (path.startsWith("/user/admin/")) return await adminRequest(request, env, url);
-      if (request.method === "GET" && (path === "/user" || path === "/user/login" || path === "/user/register")) {
-        const current = await getUser(request, env);
-        if (current) return Response.redirect(new URL("/profile/", url), 302);
-        return authPage(path === "/user/register");
-      }
-      if (request.method === "POST" && path === "/user/register") return await register(request, env);
-      if (request.method === "POST" && path === "/user/login") return await login(request, env);
-      if (request.method === "POST" && path === "/user/logout") return await logout(request, env);
-      if (request.method === "GET" && path === "/user/me") {
+      if (path.startsWith("/account/api/admin/")) return await adminRequest(request, env, url);
+      if (request.method === "POST" && path === "/account/api/register") return await register(request, env);
+      if (request.method === "POST" && path === "/account/api/login") return await login(request, env);
+      if (request.method === "POST" && path === "/account/api/logout") return await logout(request, env);
+      if (request.method === "GET" && path === "/account/api/me") {
         const current = await getUser(request, env);
         if (!current) return json({ authenticated: false }, 401);
         const access = await env.DB.prepare("SELECT role FROM user_platform_access WHERE user_id=? AND platform_key='admin' LIMIT 1").bind(current.id).first();
         return json({ authenticated: true, user: { id: current.id, email: current.email, display_name: current.full_name, full_name: current.full_name, role: access?.role || "user" } });
-      }
-      if (request.method === "GET" && (path === "/profile" || path === "/profile/settings")) {
-        const current = await getUser(request, env);
-        return current ? await profilePage(current, env) : Response.redirect(new URL("/user/login?next=%2Fprofile%2F", url), 302);
       }
       return json({ error: "Not found" }, 404);
     } catch (error) {
