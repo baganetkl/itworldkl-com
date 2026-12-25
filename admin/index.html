@@ -432,11 +432,11 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
 
         async function loadUsers() {
             try {
-                const session = await adminApi('/user/admin/me');
+                const session = await adminApi('/account/api/admin/me');
                 document.getElementById('auth-status-badge').textContent = 'Role: Administrator';
                 document.getElementById('admin-user-name').textContent = session.user?.full_name || 'Administrator';
                 document.getElementById('admin-user-email').textContent = session.user?.email || '';
-                const data = await adminApi('/user/admin/users');
+                const data = await adminApi('/account/api/admin/users');
                 users = (data.users || []).map(u => ({
                     ...u,
                     name: u.full_name || u.name || '',
@@ -532,7 +532,7 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
             const role = document.getElementById('edit-user-role').value.toLowerCase();
             const is_active = document.getElementById('edit-user-status').value === 'Active';
             try {
-                await adminApi('/user/admin/users/' + encodeURIComponent(idVal), {
+                await adminApi('/account/api/admin/users/' + encodeURIComponent(idVal), {
                     method: 'PATCH',
                     body: JSON.stringify({ full_name, role, is_active })
                 });
@@ -547,7 +547,7 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
         async function deleteUser(userId) {
             if (!confirm('Disable this account? Existing sessions will be revoked.')) return;
             try {
-                await adminApi('/user/admin/users/' + encodeURIComponent(userId), {
+                await adminApi('/account/api/admin/users/' + encodeURIComponent(userId), {
                     method: 'PATCH',
                     body: JSON.stringify({ is_active: false })
                 });
@@ -580,7 +580,7 @@ CREATE INDEX IF NOT EXISTS idx_platform_user ON user_platform_access(user_id);</
 
         async function handleAdminLogout() {
             try {
-                await adminApi('/user/logout', { method: 'POST', body: '{}' });
+                await adminApi('/account/api/logout', { method: 'POST', body: '{}' });
             } catch (_) {}
             location.href = '/user/login';
         }
