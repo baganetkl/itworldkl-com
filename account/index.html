@@ -356,7 +356,7 @@
                 throw new Error('Authentication service returned invalid JSON.');
             }
             if (!response.ok) {
-                throw new Error(data.error || `Authentication request failed (HTTP ${response.status}).`);
+                throw new Error([data.error || `Authentication request failed (HTTP ${response.status}).`, data.detail ? `Details: ${data.detail}` : ''].filter(Boolean).join(' — '));
             }
             return data;
         }
