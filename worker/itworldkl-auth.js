@@ -1,5 +1,5 @@
 const COOKIE = "itw_session";
-const ITERATIONS = 310000;
+const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
 const ALLOWED_ORIGINS = new Set(["https://itworldkl.com", "https://www.itworldkl.com"]);
 const encoder = new TextEncoder();
